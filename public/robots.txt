@@ -1,0 +1,8 @@
+# Replace YOUR-DOMAIN. Staging sites also send noindex (VITE_ALLOW_INDEXING is not "true" there).
+User-agent: *
+Allow: /privacy
+Allow: /faq
+Allow: /login
+Allow: /signup
+Disallow: /
+Sitemap: https://YOUR-DOMAIN/sitemap.xml
