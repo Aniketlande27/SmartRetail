@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
 import { inr } from "../lib/demoData";
 import ShopQr from "../components/ShopQr";
+import { useTick } from "../lib/useTick";
 import { statusCls } from "./Sales";
 
 type Inv = { id: string; invoice_number: string; customer_name: string | null; total: number; created_at: string; payment_status: string };
@@ -14,7 +15,7 @@ const day = (x: string | Date) => new Date(x).toLocaleDateString("en-CA");
 const qty = (p: P) => Number((Array.isArray(p.inventory) ? p.inventory[0]?.quantity : p.inventory?.quantity) ?? 0);
 
 export default function Dashboard() {
-  const { shop } = useAuth();
+  const { shop } = useAuth(); const tick = useTick(15000);
   const [inv, setInv] = useState<Inv[]>([]); const [prods, setProds] = useState<P[]>([]); const [cust, setCust] = useState(0); const [top, setTop] = useState<[string, number][]>([]);
   useEffect(() => {
     if (!shop) return;
@@ -29,7 +30,7 @@ export default function Dashboard() {
       const m = new Map<string, number>(); (t.data ?? []).forEach((r) => m.set(r.name, (m.get(r.name) ?? 0) + Number(r.quantity)));
       setTop([...m].sort((a, b) => b[1] - a[1]).slice(0, 5));
     })();
-  }, [shop?.id]);
+  }, [shop?.id, tick]);
   const valid = inv.filter((x) => x.payment_status !== "cancelled" && x.payment_status !== "failed");
   const today = valid.filter((x) => day(x.created_at) === day(new Date()));
   const days = Array.from({ length: 7 }, (_, k) => day(new Date(Date.now() - (6 - k) * 864e5)));

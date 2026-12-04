@@ -3,19 +3,20 @@ import { Link } from "react-router-dom";
 import { Search } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
+import { useTick } from "../lib/useTick";
 import { inr } from "../lib/demoData";
 
 type Inv = { id: string; invoice_number: string; customer_name: string | null; created_at: string; total: number; payment_method: string; payment_status: string };
 export const statusCls: Record<string, string> = { paid: "bg-green-100 text-green-700", pending: "bg-orange-100 text-orange-700", partial: "bg-blue-100 text-blue-700", failed: "bg-red-100 text-red-700", cancelled: "bg-slate-100 text-slate-600" };
 
 export default function Sales() {
-  const { shop } = useAuth();
+  const { shop } = useAuth(); const tick = useTick(15000);
   const [rows, setRows] = useState<Inv[]>([]); const [q, setQ] = useState(""); const [st, setSt] = useState("all"); const [from, setFrom] = useState(""); const [to, setTo] = useState(""); const [err, setErr] = useState("");
   useEffect(() => {
     if (!shop) return;
     supabase.from("invoices").select("id,invoice_number,customer_name,created_at,total,payment_method,payment_status").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(500)
       .then(({ data, error }) => { if (error) setErr(error.message); else setRows(data as Inv[]); });
-  }, [shop?.id]);
+  }, [shop?.id, tick]);
   const shown = useMemo(() => rows.filter((r) => {
     const d = r.created_at.slice(0, 10), t = q.trim().toLowerCase();
     return (st === "all" || r.payment_status === st) && (!from || d >= from) && (!to || d <= to) && (!t || r.invoice_number.toLowerCase().includes(t) || (r.customer_name ?? "").toLowerCase().includes(t));

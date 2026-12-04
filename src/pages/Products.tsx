@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -87,7 +88,7 @@ export default function Products() {
             <tr key={p.id} className="border-t">
               <td className="p-3"><div className="flex items-center gap-3">
                 {p.image_path ? <img src={imgUrl(p.image_path)} alt={p.name} loading="lazy" className="h-10 w-10 rounded-lg object-cover" /> : <div className="h-10 w-10 rounded-lg bg-slate-100" aria-hidden />}
-                <div><div className="font-medium">{p.name}</div><div className="text-xs text-slate-500">{p.sku ?? ""}</div></div></div></td>
+                <div><Link to={`/products/${p.id}`} className="font-medium text-brand">{p.name}</Link><div className="text-xs text-slate-500">{p.sku ?? ""}</div></div></div></td>
               <td>{cats.find((c) => c.id === p.category_id)?.name ?? "—"}</td><td>{p.barcode ?? "—"}</td>
               <td className="text-right">{inr(p.selling_price)}<span className="text-xs text-slate-500">/{p.unit}</span></td>
               <td className="text-right">{qtyOf(p)}</td>

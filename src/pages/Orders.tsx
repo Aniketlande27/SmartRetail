@@ -3,28 +3,42 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
 import { inr } from "../lib/demoData";
 
-type O = { id: string; items: { name: string; quantity: number }[]; total: number; payment_method: string; customer_name: string | null; customer_mobile: string | null; status: string; reject_reason: string | null; created_at: string };
+type Msg = { from: string; amount: number | null; text: string };
+type O = { id: string; items: { name: string; quantity: number }[]; total: number; offer_total: number | null; counter_total: number | null; agreed_total: number | null; negotiation: Msg[]; payment_method: string | null;
+  customer_name: string | null; customer_mobile: string | null; status: string; reject_reason: string | null; created_at: string };
 export default function Orders() {
-  const { shop } = useAuth(); const [rows, setRows] = useState<O[]>([]); const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
+  const { shop } = useAuth(); const [rows, setRows] = useState<O[]>([]); const [err, setErr] = useState(""); const [busy, setBusy] = useState(""); const [cn, setCn] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     if (!shop) return;
-    const { data } = await supabase.from("customer_orders").select("id,items,total,payment_method,customer_name,customer_mobile,status,reject_reason,created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(50);
+    const { data } = await supabase.from("customer_orders").select("id,items,total,offer_total,counter_total,agreed_total,negotiation,payment_method,customer_name,customer_mobile,status,reject_reason,created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(50);
     if (data) setRows(data as O[]);
   }, [shop?.id]);
-  useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); const t = setInterval(load, 6000); return () => clearInterval(t); }, [load]);
   const act = async (id: string, fn: () => PromiseLike<{ error: { message: string } | null }>) => { setBusy(id); setErr(""); const { error } = await fn(); setBusy(""); if (error) setErr(error.message); load(); };
-  const pending = rows.filter((r) => r.status === "pending");
+  const open = rows.filter((r) => ["pending", "negotiating", "countered", "agreed"].includes(r.status));
+  const pay = (r: O) => r.agreed_total ?? r.total;
   const card = (r: O) => (
-    <li key={r.id} className="rounded-xl border bg-white p-4 shadow-sm"><div className="flex flex-wrap justify-between gap-2"><b>{inr(r.total)} · {r.payment_method === "upi" ? "UPI (customer says paid)" : "Cash at counter"}</b><span className="text-xs text-slate-500">{new Date(r.created_at).toLocaleTimeString("en-IN")}</span></div>
+    <li key={r.id} className="rounded-xl border bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap justify-between gap-2"><b>{r.status === "negotiating" ? `Offer ${inr(r.offer_total ?? 0)} on ${inr(r.total)}` : `${inr(pay(r))}${r.agreed_total ? ` (negotiated from ${inr(r.total)})` : ""}`}{r.payment_method ? ` · ${r.payment_method === "upi" ? "UPI (customer says paid)" : "Cash at counter"}` : ""}</b>
+        <span className="text-xs text-slate-500">{new Date(r.created_at).toLocaleTimeString("en-IN")}</span></div>
       <p className="text-sm text-slate-600">{r.customer_name ?? "Customer"}{r.customer_mobile ? ` · ${r.customer_mobile}` : ""}</p>
       <ul className="my-2 text-sm">{r.items.map((i, k) => <li key={k}>{i.name} × {i.quantity}</li>)}</ul>
-      {r.status === "pending" ? <div className="flex gap-2"><button disabled={busy === r.id} onClick={() => confirm(`Approve only after you have ${r.payment_method === "upi" ? "seen the payment in your UPI app" : "received the cash"}. Approve?`) && act(r.id, () => supabase.rpc("approve_order", { p_order: r.id }))} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Approve payment</button>
-        <button disabled={busy === r.id} onClick={() => { const reason = prompt("Reason (optional)") ?? null; act(r.id, () => supabase.rpc("reject_order", { p_order: r.id, p_reason: reason ?? "" })); }} className="rounded-lg border px-4 py-2 text-sm">Reject</button></div>
-        : <p className={`text-sm font-medium ${r.status === "approved" ? "text-green-700" : "text-red-600"}`}>{r.status === "approved" ? "Approved – invoice created" : `Rejected${r.reject_reason ? `: ${r.reject_reason}` : ""}`}</p>}</li>);
+      {r.negotiation.length > 0 && <ul className="mb-2 space-y-1 rounded-lg bg-slate-50 p-2 text-xs">{r.negotiation.map((m, k) => <li key={k}><b>{m.from === "shop" ? "You" : "Customer"}:</b> {m.amount !== null && inr(m.amount)} {m.text}</li>)}</ul>}
+      {r.status === "negotiating" && <div className="flex flex-wrap items-center gap-2 text-sm">
+        <button disabled={busy === r.id} onClick={() => act(r.id, () => supabase.rpc("owner_respond", { p_order: r.id, p_action: "accept", p_amount: null, p_message: "" }))} className="rounded-lg bg-green-600 px-3 py-2 font-medium text-white">Accept {inr(r.offer_total ?? 0)}</button>
+        <input aria-label="Counter amount" inputMode="numeric" placeholder="Counter ₹" value={cn[r.id] ?? ""} onChange={(e) => setCn({ ...cn, [r.id]: e.target.value })} className="w-28 rounded-lg border px-2 py-2" />
+        <button disabled={busy === r.id} onClick={() => act(r.id, () => supabase.rpc("owner_respond", { p_order: r.id, p_action: "counter", p_amount: Number(cn[r.id]), p_message: "" }))} className="rounded-lg border px-3 py-2">Counter</button>
+        <button disabled={busy === r.id} onClick={() => act(r.id, () => supabase.rpc("owner_respond", { p_order: r.id, p_action: "decline", p_amount: null, p_message: prompt("Message for the customer (optional)") ?? "" }))} className="rounded-lg border px-3 py-2 text-red-600">Decline</button></div>}
+      {(r.status === "countered" || r.status === "agreed") && <p className="text-sm text-slate-600">{r.status === "countered" ? `Waiting for the customer to answer your counter of ${inr(r.counter_total ?? 0)}.` : `Price agreed at ${inr(pay(r))}. Waiting for the customer to choose payment.`}</p>}
+      {r.status === "pending" && <div className="flex gap-2"><button disabled={busy === r.id} onClick={() => confirm(`Approve only after you have ${r.payment_method === "upi" ? "seen the payment in your UPI app" : "received the cash"}. Approve ${inr(pay(r))}?`) && act(r.id, () => supabase.rpc("approve_order", { p_order: r.id }))} className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Approve payment</button>
+        <button disabled={busy === r.id} onClick={() => act(r.id, () => supabase.rpc("reject_order", { p_order: r.id, p_reason: prompt("Reason (optional)") ?? "" }))} className="rounded-lg border px-4 py-2 text-sm">Reject</button></div>}
+      {r.status === "approved" && <p className="text-sm font-medium text-green-700">Approved – invoice created, stock updated</p>}
+      {r.status === "rejected" && <p className="text-sm font-medium text-red-600">Rejected{r.reject_reason ? `: ${r.reject_reason}` : ""}</p>}
+    </li>);
   return (
     <div className="mx-auto max-w-2xl space-y-4"><h1 className="text-xl font-bold">Customer orders</h1>
-      <p className="text-xs text-slate-500">Approving creates the invoice and deducts stock. Check your own UPI app or cash drawer first; the customer's "I have paid" is not proof.</p>
+      <p className="text-xs text-slate-500">Approving creates the invoice and deducts stock. Check your own UPI app or cash drawer first; the customer's "I have paid" is not proof. This page refreshes by itself.</p>
       {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
-      <h2 className="font-semibold">Waiting for approval ({pending.length})</h2><ul className="space-y-3">{pending.map(card)}{!pending.length && <li className="text-sm text-slate-500">No orders waiting.</li>}</ul>
-      <h2 className="font-semibold">Recent</h2><ul className="space-y-3">{rows.filter((r) => r.status !== "pending").slice(0, 15).map(card)}</ul></div>);
+      <h2 className="font-semibold">Needs attention ({open.length})</h2><ul className="space-y-3">{open.map(card)}{!open.length && <li className="text-sm text-slate-500">No open orders.</li>}</ul>
+      <h2 className="font-semibold">Recent</h2><ul className="space-y-3">{rows.filter((r) => r.status === "approved" || r.status === "rejected").slice(0, 15).map(card)}</ul></div>);
 }

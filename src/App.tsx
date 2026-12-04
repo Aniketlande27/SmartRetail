@@ -22,15 +22,21 @@ import { Faq, Privacy } from "./pages/Public";
 import Orders from "./pages/Orders";
 import Storefront from "./pages/shop/Storefront";
 import OrderStatus from "./pages/shop/OrderStatus";
+import Join from "./pages/Join";
+import ProductDetail from "./pages/ProductDetail";
+import Consent from "./components/Consent";
+import Payments from "./pages/Payments";
 import Products from "./pages/Products";
 import RegisterShop from "./pages/auth/RegisterShop";
 
 export default function App() {
   return (
     <AuthProvider>
+      <Consent />
       <Routes>
         <Route path="/s/:code" element={<Storefront />} />
         <Route path="/o/:token" element={<OrderStatus />} />
+        <Route path="/join/:token" element={<Join />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/login" element={<Login />} />
@@ -42,16 +48,18 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="products" element={<Products />} />
+            <Route path="products/:id" element={<ProductDetail />} />
             <Route path="inventory" element={<Inventory />} />
             <Route path="billing" element={<Billing />} />
             <Route path="sales" element={<Sales />} />
             <Route path="orders" element={<Orders />} />
+            <Route path="payments" element={<Payments />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />
             <Route path="customers" element={<Customers />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="invoice/:id" element={<InvoiceView />} />
-            {NAV.filter((n) => n.to !== "/" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
+            {NAV.filter((n) => n.to !== "/" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/payments" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
               <Route key={n.to} path={n.to.slice(1)} element={<ComingSoon title={n.label} phase={n.phase} />} />))}
             <Route path="*" element={<NotFound />} />
           </Route>

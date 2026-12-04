@@ -13,7 +13,7 @@ const inp = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm";
 export default function Storefront() {
   usePageMeta("Order from this shop");
   const { code } = useParams(); const nav = useNavigate();
-  const [shop, setShop] = useState<{ name: string; upi_id: string | null } | null | undefined>(undefined);
+  const [shop, setShop] = useState<{ name: string; upi_id: string | null; address?: string; mobile?: string } | null | undefined>(undefined);
   const [q, setQ] = useState(""); const [res, setRes] = useState<R[]>([]); const [cart, setCart] = useState<C[]>([]);
   const [method, setMethod] = useState<"cash" | "upi">("cash"); const [who, setWho] = useState({ name: "", mobile: "" }); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { supabase.rpc("public_shop_info", { p_code: code }).then(({ data }) => setShop(data?.[0] ?? null)); }, [code]);
@@ -27,6 +27,13 @@ export default function Storefront() {
   let raw = 0; cart.forEach((l) => { const g = Math.round(l.qty * Math.round(l.price * 100)); raw += g + Math.round((g * l.gst_rate) / 100); });
   const total = Math.round(raw / 100) * 100;
   const upiLink = shop?.upi_id ? `upi://pay?pa=${encodeURIComponent(shop.upi_id)}&pn=${encodeURIComponent(shop.name)}&am=${(total / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order payment")}` : "";
+  const [neg, setNeg] = useState({ offer: "", msg: "" });
+  const negotiate = async () => {
+    setErr(""); const offer = Number(neg.offer); if (!cart.length) return setErr("Add at least one item."); if (!Number.isInteger(offer) || offer <= 0 || offer * 100 >= total) return setErr(`Enter a whole-rupee offer below ${rs(total)}.`);
+    if (who.mobile && !/^[6-9]\d{9}$/.test(who.mobile)) return setErr("Enter a valid 10-digit mobile number or leave it empty.");
+    setBusy(true); const { data, error } = await supabase.rpc("place_negotiation", { p_code: code, p_items: cart.map((c) => ({ product_id: c.id, quantity: c.qty })), p_offer: offer, p_message: neg.msg, p_name: who.name, p_mobile: who.mobile }); setBusy(false);
+    if (error) return setErr(error.message); nav(`/o/${(data as { token: string }).token}`);
+  };
   const send = async () => {
     setErr(""); if (!cart.length) return setErr("Add at least one item.");
     if (who.mobile && !/^[6-9]\d{9}$/.test(who.mobile)) return setErr("Enter a valid 10-digit mobile number or leave it empty.");
@@ -38,7 +45,7 @@ export default function Storefront() {
   if (shop === null) return <p className="p-6 text-sm">This shop link is not valid.</p>;
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4">
-      <h1 className="text-xl font-bold">{shop.name}</h1><p className="text-sm text-slate-500">Search items, add them to your cart and send your order to the shop. No login needed.</p>
+      <h1 className="text-xl font-bold">{shop.name}</h1>{shop.address && <p className="text-xs text-slate-500">{shop.address}{shop.mobile ? ` · ${shop.mobile}` : ""}</p>}<p className="text-sm text-slate-500">Search items, add them to your cart and send your order to the shop. No login needed.</p>
       <div className="relative"><Search size={16} className="absolute left-3 top-3.5 text-slate-400" aria-hidden /><input aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for an item" className={`${inp} pl-9`} /></div>
       <ul className="space-y-2">{res.map((r) => (
         <li key={r.id} className="flex items-center justify-between rounded-xl border bg-white p-3"><div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{rs(Math.round(r.price * 100))} / {r.unit}</div></div>
@@ -57,8 +64,12 @@ export default function Storefront() {
           <div className="grid grid-cols-2 gap-2 text-sm">{(["cash", "upi"] as const).map((m) => <button key={m} disabled={m === "upi" && !shop.upi_id} onClick={() => setMethod(m)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === m ? "border-brand bg-blue-50 text-brand" : ""}`}>{m === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
           {method === "upi" && upiLink && <div className="space-y-2 text-center"><QRCodeSVG value={upiLink} size={180} className="mx-auto" /><p className="text-xs text-slate-500">Scan with any UPI app and pay {rs(total)}, then tap the button below. The shop will confirm your payment.</p></div>}
           {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+          <details className="rounded-lg border p-3 text-sm"><summary className="cursor-pointer font-medium">Ask for a better price</summary><div className="mt-2 space-y-2"><input aria-label="Your offer" inputMode="numeric" placeholder="Your offer in ₹ (whole rupees)" value={neg.offer} onChange={(e) => setNeg({ ...neg, offer: e.target.value })} className={inp} />
+            <input aria-label="Message to the shop" maxLength={200} placeholder="Message (optional)" value={neg.msg} onChange={(e) => setNeg({ ...neg, msg: e.target.value })} className={inp} />
+            <button onClick={negotiate} disabled={busy} className="w-full rounded-lg border py-2.5 font-medium disabled:opacity-60">Send my offer to the shop</button><p className="text-xs text-slate-500">You pay only after the shop agrees on a price.</p></div></details>
           <button onClick={send} disabled={busy} className="w-full rounded-lg bg-brand py-3 text-sm font-medium text-white disabled:opacity-60">{busy ? "Sending…" : method === "upi" ? "I have paid – notify the shop" : "Send order to shop"}</button></>}
         {!cart.length && err && <p role="alert" className="text-sm text-red-600">{err}</p>}
       </section>
+      <p className="pt-2 text-center text-xs text-slate-400">Powered by Smart Retail</p>
     </div>);
 }

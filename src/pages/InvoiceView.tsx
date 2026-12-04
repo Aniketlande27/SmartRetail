@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { Printer } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import Breadcrumbs from "../components/Breadcrumbs";
 import { inr } from "../lib/demoData";
 
 type Item = { id: string; name: string; quantity: number; unit_price: number; gst_rate: number; discount_amount: number; tax_amount: number; line_total: number };
 type Inv = { shop_id: string; invoice_number: string; created_at: string; customer_name: string | null; customer_mobile: string | null; subtotal: number; discount: number; tax: number; round_off: number;
   total: number; amount_paid: number; payment_method: string; payment_status: string; invoice_items: Item[] };
-type ShopInfo = { name: string; address: string; mobile: string; gstin: string | null };
+type ShopInfo = { name: string; address: string; mobile: string; gstin: string | null; upi_id: string | null };
 const m = (n: number) => inr(Number(n.toFixed(2)));
 
 export default function InvoiceView() {
@@ -17,7 +19,7 @@ export default function InvoiceView() {
       const r = await supabase.from("invoices").select("*, invoice_items(*)").eq("id", id!).maybeSingle();
       if (r.error || !r.data) return setErr(r.error?.message ?? "Invoice not found.");
       setInv(r.data as unknown as Inv);
-      const s = await supabase.from("shops").select("name,address,mobile,gstin").eq("id", r.data.shop_id).maybeSingle();
+      const s = await supabase.from("shops").select("name,address,mobile,gstin,upi_id").eq("id", r.data.shop_id).maybeSingle();
       if (s.data) setShop(s.data);
     })();
   }, [id]);
@@ -26,9 +28,11 @@ export default function InvoiceView() {
   const label = { paid: "Paid", pending: "Pending", partial: "Partially paid", failed: "Failed", cancelled: "Cancelled" }[inv.payment_status] ?? inv.payment_status;
   return (
     <div className="mx-auto max-w-3xl space-y-3">
+      <div className="no-print"><Breadcrumbs items={[["Sales History", "/sales"], ["Invoice"]]} /></div>
       <div className="no-print flex flex-wrap gap-2">
         <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white"><Printer size={16} />Print / Save as PDF</button>
         <Link to="/billing" className="rounded-lg border bg-white px-4 py-2.5 text-sm font-medium">New bill</Link>
+        {inv.customer_mobile && <a target="_blank" rel="noopener noreferrer" className="rounded-lg border bg-white px-4 py-2.5 text-sm font-medium" href={`https://wa.me/91${inv.customer_mobile}?text=${encodeURIComponent(`Hello${inv.customer_name ? " " + inv.customer_name : ""}, thank you for shopping at ${shop?.name ?? "our shop"}. Invoice ${inv.invoice_number}: ${m(inv.total)} (${label}).`)}`}>Share on WhatsApp</a>}
       </div>
       <article className="rounded-xl border bg-white p-6 shadow-sm print:border-0 print:shadow-none">
         <header className="flex flex-wrap justify-between gap-3 border-b pb-4">
@@ -49,6 +53,7 @@ export default function InvoiceView() {
           {inv.total > inv.amount_paid && <div className="flex justify-between"><dt className="text-slate-500">Balance</dt><dd>{m(inv.total - inv.amount_paid)}</dd></div>}
         </dl>
         <p className="mt-4 text-sm"><b>Payment:</b> {inv.payment_method} · {label}</p>
+        {inv.payment_method === "UPI" && inv.total > inv.amount_paid && shop?.upi_id && <div className="mt-3 text-center"><QRCodeSVG value={`upi://pay?pa=${encodeURIComponent(shop.upi_id)}&pn=${encodeURIComponent(shop.name)}&am=${(inv.total - inv.amount_paid).toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoice_number)}`} size={140} className="mx-auto" /><p className="text-xs text-slate-500">Scan to pay {m(inv.total - inv.amount_paid)} to {shop.upi_id}</p></div>}
         <p className="mt-6 text-center text-sm text-slate-500">Thank you for shopping with us!</p>
       </article>
     </div>);

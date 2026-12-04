@@ -26,3 +26,16 @@ The QR must point to an address the phone can reach, not `localhost`.
 Build script is `vite build` (fast, no type gate). Run `npm run typecheck` locally before deploying.
 Env vars on Vercel: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_PUBLIC_URL (optional; the QR uses the live domain automatically), VITE_ALLOW_INDEXING (leave unset until the privacy policy placeholders are filled).
 After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; replace YOUR-DOMAIN in public/robots.txt and public/sitemap.xml.
+
+## Team, analytics, redirects
+- Owners create staff invite links in Settings > Team (run migration 010). Invites last 7 days and work once.
+- GA4: set VITE_GA_ID; analytics load only after consent and ids/tokens in URLs are replaced with placeholders.
+- 301 redirects live in vercel.json (/dashboard -> /, /register -> /signup, /new-bill -> /billing). Add rows there for any retired URL.
+- Replace YOUR-DOMAIN in index.html (canonical, og:image), robots.txt and sitemap.xml.
+- confirm_payment() (migration 010) is for a payment webhook running with the service role AFTER signature verification. No provider webhook is included yet.
+
+## Payments, negotiation, live updates
+- Migration 011 adds price negotiation, settle_order_payment() and record_manual_payment(). Re-run 008 first (system-actor support), then 011.
+- Payments page: UPI ID status, invoices waiting for payment (owner/manager records them), payment history.
+- supabase/functions/payment-webhook is an UNTESTED Razorpay-shaped template; see the gateway steps in the chat answer.
+- Dashboard, Sales, Inventory, Payments and Orders refresh themselves every 6-15 seconds.

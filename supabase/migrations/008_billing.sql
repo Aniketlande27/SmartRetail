@@ -14,6 +14,9 @@ declare uid uuid := auth.uid(); mrole text; inv uuid; num bigint; prefix text; c
   qty numeric; price numeric; gst numeric; pct numeric; gross numeric; disc numeric; tax numeric;
   sub numeric := 0; dsum numeric := 0; tsum numeric := 0; raw numeric; tot numeric; paid numeric; old_q numeric; new_q numeric;
 begin
+  if uid is null and coalesce(current_setting('app.system_actor', true), '') = '1' then   -- set only by server-side payment settlement
+    select user_id into uid from shop_members where shop_id = p_shop and role = 'owner' order by created_at limit 1;
+  end if;
   if uid is null then raise exception 'Not signed in'; end if;
   select role into mrole from shop_members where shop_id = p_shop and user_id = uid;
   if mrole is null then raise exception 'Not a member of this shop'; end if;

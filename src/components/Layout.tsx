@@ -11,7 +11,7 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
-  const current = NAV.find((n) => n.to === pathname)?.label ?? (pathname === "/notifications" ? "Notifications" : pathname.startsWith("/invoice/") ? "Invoice" : "Page not found");
+  const current = NAV.find((n) => n.to === pathname)?.label ?? (pathname === "/notifications" ? "Notifications" : pathname.startsWith("/invoice/") ? "Invoice" : pathname.startsWith("/products/") ? "Product details" : "Page not found");
   useEffect(() => { document.title = `${current} · Smart Retail`; }, [current]);
 
   const links = (compact: boolean) => NAV.map(({ to, label, icon: Icon }) => (

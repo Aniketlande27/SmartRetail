@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { History, Minus, Plus, Search, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
+import { useTick } from "../lib/useTick";
 import { inr } from "../lib/demoData";
 import { inputCls } from "./auth/AuthShell";
 
@@ -15,7 +16,7 @@ const badge = { ok: "bg-green-100 text-green-700", low: "bg-orange-100 text-oran
 const label = { ok: "In stock", low: "Low stock", out: "Out of stock" } as const;
 
 export default function Inventory() {
-  const { shop } = useAuth();
+  const { shop } = useAuth(); const tick = useTick(15000);
   const [rows, setRows] = useState<Row[]>([]); const [moves, setMoves] = useState<Move[]>([]);
   const [q, setQ] = useState(""); const [f, setF] = useState("all"); const [tab, setTab] = useState<"stock" | "history">("stock");
   const [adj, setAdj] = useState<{ row: Row; dir: 1 | -1 } | null>(null); const [msg, setMsg] = useState("");
@@ -29,7 +30,7 @@ export default function Inventory() {
     if (p.error) setMsg(p.error.message); else setRows(p.data as unknown as Row[]);
     if (m.data) setMoves(m.data as unknown as Move[]);
   }, [shop?.id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, tick]);
 
   const shown = useMemo(() => rows.filter((r) => (f === "all" || st(r) === f) && (!q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()))), [rows, q, f]);
   const cost = rows.reduce((s, r) => s + qty(r) * r.purchase_price, 0);
