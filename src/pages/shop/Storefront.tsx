@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Minus, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import PayQr from "../../components/PayQr";
 import { rs } from "../../lib/billing";
 import { usePageMeta } from "../../lib/useMeta";
 
@@ -13,7 +14,7 @@ const inp = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm";
 export default function Storefront() {
   usePageMeta("Order from this shop");
   const { code } = useParams(); const nav = useNavigate();
-  const [shop, setShop] = useState<{ name: string; upi_id: string | null; address?: string; mobile?: string } | null | undefined>(undefined);
+  const [shop, setShop] = useState<{ name: string; upi_id: string | null; address?: string; mobile?: string; payment_qr_path?: string | null } | null | undefined>(undefined);
   const [q, setQ] = useState(""); const [res, setRes] = useState<R[]>([]); const [cart, setCart] = useState<C[]>([]);
   const [method, setMethod] = useState<"cash" | "upi">("cash"); const [who, setWho] = useState({ name: "", mobile: "" }); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { supabase.rpc("public_shop_info", { p_code: code }).then(({ data }) => setShop(data?.[0] ?? null)); }, [code]);
@@ -61,8 +62,8 @@ export default function Storefront() {
           <div className="flex justify-between border-t pt-2 text-lg font-bold"><span>Total (incl. GST)</span><span>{rs(total)}</span></div>
           <input aria-label="Your name" placeholder="Your name (optional)" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} className={inp} />
           <input aria-label="Mobile" placeholder="Mobile (optional)" inputMode="numeric" maxLength={10} value={who.mobile} onChange={(e) => setWho({ ...who, mobile: e.target.value })} className={inp} />
-          <div className="grid grid-cols-2 gap-2 text-sm">{(["cash", "upi"] as const).map((m) => <button key={m} disabled={m === "upi" && !shop.upi_id} onClick={() => setMethod(m)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === m ? "border-brand bg-blue-50 text-brand" : ""}`}>{m === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
-          {method === "upi" && upiLink && <div className="space-y-2 text-center"><QRCodeSVG value={upiLink} size={180} className="mx-auto" /><p className="text-xs text-slate-500">Scan with any UPI app and pay {rs(total)}, then tap the button below. The shop will confirm your payment.</p></div>}
+          <div className="grid grid-cols-2 gap-2 text-sm">{(["cash", "upi"] as const).map((m) => <button key={m} disabled={m === "upi" && !(shop.upi_id || shop.payment_qr_path)} onClick={() => setMethod(m)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === m ? "border-brand bg-blue-50 text-brand" : ""}`}>{m === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
+          {method === "upi" && (upiLink || shop.payment_qr_path) && <PayQr path={shop.payment_qr_path ?? null} link={upiLink} amount={rs(total)} />}
           {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
           <details className="rounded-lg border p-3 text-sm"><summary className="cursor-pointer font-medium">Ask for a better price</summary><div className="mt-2 space-y-2"><input aria-label="Your offer" inputMode="numeric" placeholder="Your offer in ₹ (whole rupees)" value={neg.offer} onChange={(e) => setNeg({ ...neg, offer: e.target.value })} className={inp} />
             <input aria-label="Message to the shop" maxLength={200} placeholder="Message (optional)" value={neg.msg} onChange={(e) => setNeg({ ...neg, msg: e.target.value })} className={inp} />

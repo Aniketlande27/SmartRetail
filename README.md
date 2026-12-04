@@ -39,3 +39,8 @@ After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; rep
 - Payments page: UPI ID status, invoices waiting for payment (owner/manager records them), payment history.
 - supabase/functions/payment-webhook is an UNTESTED Razorpay-shaped template; see the gateway steps in the chat answer.
 - Dashboard, Sales, Inventory, Payments and Orders refresh themselves every 6-15 seconds.
+
+## Own payment QR, themes
+- Run migration 012. Owners upload their payment QR in Settings; staff and customers see the same image (customers type the amount; the owner confirms in their UPI app).
+- Customer pages (/s/<code>, /o/<token>) are public and need no login. If a Vercel login appears, turn off Deployment Protection (Vercel Authentication) for production.
+- Accent themes live in src/index.css (CSS variables) and are picked in Settings > Appearance.

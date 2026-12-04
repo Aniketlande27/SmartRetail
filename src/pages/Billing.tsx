@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 import { QRCodeSVG } from "qrcode.react";
+import PayQr from "../components/PayQr";
 import { Camera, Minus, Pause, Play, Plus, Search, Square, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
@@ -28,8 +29,8 @@ export default function Billing() {
   const videoRef = useRef<HTMLVideoElement>(null); const controls = useRef<{ stop: () => void } | null>(null);
   const paused = useRef(false); const last = useRef({ code: "", t: 0 }); const inflight = useRef(new Set<string>());
   const say = (t: string, ok = false) => setNote({ t, ok });
-  const [upi, setUpi] = useState<string | null>(null);
-  useEffect(() => { if (shop) supabase.from("shops").select("upi_id").eq("id", shop.id).maybeSingle().then(({ data }) => setUpi(data?.upi_id ?? null)); }, [shop?.id]);
+  const [upi, setUpi] = useState<string | null>(null); const [qrp, setQrp] = useState<string | null>(null);
+  useEffect(() => { if (shop) supabase.from("shops").select("upi_id,payment_qr_path").eq("id", shop.id).maybeSingle().then(({ data }) => { setUpi(data?.upi_id ?? null); setQrp(data?.payment_qr_path ?? null); }); }, [shop?.id]);
 
   const add = (r: Found) => {
     const cur = linesRef.current, i = cur.findIndex((l) => l.product_id === r.id), stock = stockOf(r);
@@ -168,7 +169,7 @@ export default function Billing() {
               <select aria-label="Payment status" value={pay} onChange={(e) => setPay(e.target.value)} className={cell}>
                 <option value="paid" disabled={method === "UPI"}>Paid</option><option value="pending">Pending</option><option value="partial" disabled={method === "UPI"}>Partially paid</option></select>
               {pay === "partial" && <input aria-label="Amount paid" placeholder="Amount paid ₹" inputMode="decimal" value={paidAmt} onChange={(e) => setPaidAmt(e.target.value)} className={cell} />}
-              {method === "UPI" && (upi ? <div className="space-y-1 text-center"><QRCodeSVG value={`upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(shop?.name ?? "Shop")}&am=${(t.total / 100).toFixed(2)}&cu=INR`} size={150} className="mx-auto" /><p className="text-xs text-slate-600">Shop UPI ID: <b>{upi}</b> · amount {rs(t.total)}</p></div> : <p className="text-xs text-orange-700">No UPI ID is set. The owner can add it in Settings.</p>)}
+              {method === "UPI" && (upi || qrp ? <PayQr path={qrp} link={upi ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(shop?.name ?? "Shop")}&am=${(t.total / 100).toFixed(2)}&cu=INR` : ""} amount={rs(t.total)} /> : <p className="text-xs text-orange-700">No payment QR or UPI ID is set. The owner can add it in Settings.</p>)}
               {method === "UPI" && <p className="text-xs text-slate-500">UPI bills are saved as Pending. After checking the payment in the UPI app, record it on the Payments page.</p>}
             </div>
             <dl className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm">

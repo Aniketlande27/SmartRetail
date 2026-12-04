@@ -2,3 +2,7 @@
 body{@apply bg-slate-50 text-navy antialiased}
 
 @media print { aside, header, .no-print { display: none !important; } main { padding: 0 !important; } body { background: #fff; } }
+
+:root { --navy: 15 27 61; --brand: 37 99 235; --brand-dark: 29 78 216; }
+[data-theme="indigo"] { --brand: 79 70 229; --brand-dark: 67 56 202; }
+[data-theme="teal"] { --brand: 15 118 110; --brand-dark: 17 94 89; }

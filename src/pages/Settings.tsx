@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
+import PaymentQr from "../components/PaymentQr";
+import ThemePicker from "../components/ThemePicker";
 import Team from "../components/Team";
 import { inputCls } from "./auth/AuthShell";
 
@@ -46,6 +48,8 @@ export default function Settings() {
       <div className={box}><h2 className="font-semibold">Account</h2><p className="text-sm text-slate-600">{session?.user.email}</p>
         <div className="flex gap-2"><input aria-label="New password" type="password" autoComplete="new-password" placeholder="New password" value={pw} onChange={(e) => setPw(e.target.value)} className={inputCls} /><button onClick={changePw} className="mt-1 rounded-lg border px-4 text-sm">Update</button></div>
         <button onClick={signOut} className="rounded-lg border px-4 py-2 text-sm">Log out</button></div>
+      {owner && <PaymentQr />}
+      <ThemePicker />
       {owner && shop && <Team shopId={shop.id} />}
     </div>);
 }

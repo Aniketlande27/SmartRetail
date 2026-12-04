@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import PayQr from "../components/PayQr";
 import { Printer } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import Breadcrumbs from "../components/Breadcrumbs";
@@ -9,7 +9,7 @@ import { inr } from "../lib/demoData";
 type Item = { id: string; name: string; quantity: number; unit_price: number; gst_rate: number; discount_amount: number; tax_amount: number; line_total: number };
 type Inv = { shop_id: string; invoice_number: string; created_at: string; customer_name: string | null; customer_mobile: string | null; subtotal: number; discount: number; tax: number; round_off: number;
   total: number; amount_paid: number; payment_method: string; payment_status: string; invoice_items: Item[] };
-type ShopInfo = { name: string; address: string; mobile: string; gstin: string | null; upi_id: string | null };
+type ShopInfo = { name: string; address: string; mobile: string; gstin: string | null; upi_id: string | null; payment_qr_path: string | null };
 const m = (n: number) => inr(Number(n.toFixed(2)));
 
 export default function InvoiceView() {
@@ -19,7 +19,7 @@ export default function InvoiceView() {
       const r = await supabase.from("invoices").select("*, invoice_items(*)").eq("id", id!).maybeSingle();
       if (r.error || !r.data) return setErr(r.error?.message ?? "Invoice not found.");
       setInv(r.data as unknown as Inv);
-      const s = await supabase.from("shops").select("name,address,mobile,gstin,upi_id").eq("id", r.data.shop_id).maybeSingle();
+      const s = await supabase.from("shops").select("name,address,mobile,gstin,upi_id,payment_qr_path").eq("id", r.data.shop_id).maybeSingle();
       if (s.data) setShop(s.data);
     })();
   }, [id]);
@@ -53,7 +53,7 @@ export default function InvoiceView() {
           {inv.total > inv.amount_paid && <div className="flex justify-between"><dt className="text-slate-500">Balance</dt><dd>{m(inv.total - inv.amount_paid)}</dd></div>}
         </dl>
         <p className="mt-4 text-sm"><b>Payment:</b> {inv.payment_method} · {label}</p>
-        {inv.payment_method === "UPI" && inv.total > inv.amount_paid && shop?.upi_id && <div className="mt-3 text-center"><QRCodeSVG value={`upi://pay?pa=${encodeURIComponent(shop.upi_id)}&pn=${encodeURIComponent(shop.name)}&am=${(inv.total - inv.amount_paid).toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoice_number)}`} size={140} className="mx-auto" /><p className="text-xs text-slate-500">Scan to pay {m(inv.total - inv.amount_paid)} to {shop.upi_id}</p></div>}
+        {inv.payment_method === "UPI" && inv.total > inv.amount_paid && (shop?.upi_id || shop?.payment_qr_path) && <div className="mt-3"><PayQr path={shop?.payment_qr_path ?? null} link={shop?.upi_id ? `upi://pay?pa=${encodeURIComponent(shop.upi_id)}&pn=${encodeURIComponent(shop.name)}&am=${(inv.total - inv.amount_paid).toFixed(2)}&cu=INR&tn=${encodeURIComponent(inv.invoice_number)}` : ""} amount={m(inv.total - inv.amount_paid)} /></div>}
         <p className="mt-6 text-center text-sm text-slate-500">Thank you for shopping with us!</p>
       </article>
     </div>);

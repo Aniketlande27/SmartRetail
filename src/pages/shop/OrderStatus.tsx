@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer } from "lucide-react";
+import PayQr from "../../components/PayQr";
 import { supabase } from "../../lib/supabase";
 import { usePageMeta } from "../../lib/useMeta";
 import { inr } from "../../lib/demoData";
@@ -16,6 +17,8 @@ const inp = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm";
 export default function OrderStatus() {
   usePageMeta("Your order");
   const { token } = useParams(); const [o, setO] = useState<O | null | undefined>(undefined); const [err, setErr] = useState(""); const [offer, setOffer] = useState(""); const [note, setNote] = useState(""); const [method, setMethod] = useState<"cash" | "upi">("cash");
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => { supabase.rpc("order_payment_info", { p_token: token }).then(({ data }) => setQr((data as { payment_qr_path: string | null }[] | null)?.[0]?.payment_qr_path ?? null)); }, [token]);
   const load = useCallback(async () => { const { data } = await supabase.rpc("get_order", { p_token: token }); setO(data as O | null); return data as O | null; }, [token]);
   useEffect(() => {
     let live = true, t: ReturnType<typeof setTimeout>;
@@ -40,8 +43,8 @@ export default function OrderStatus() {
   if (o.status === "agreed") {
     const link = o.shop.upi_id ? `upi://pay?pa=${encodeURIComponent(o.shop.upi_id)}&pn=${encodeURIComponent(o.shop.name)}&am=${Number(payable).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order payment")}` : "";
     return wrap("Price agreed", <div className="space-y-3 text-sm"><p>Final price: <b>{m(payable)}</b></p>
-      <div className="grid grid-cols-2 gap-2">{(["cash", "upi"] as const).map((k) => <button key={k} disabled={k === "upi" && !o.shop.upi_id} onClick={() => setMethod(k)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === k ? "border-brand bg-blue-50 text-brand" : ""}`}>{k === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
-      {method === "upi" && link && <div className="space-y-2"><QRCodeSVG value={link} size={180} className="mx-auto" /><p className="text-xs text-slate-500">Scan with any UPI app and pay {m(payable)}, then tap the button below.</p></div>}
+      <div className="grid grid-cols-2 gap-2">{(["cash", "upi"] as const).map((k) => <button key={k} disabled={k === "upi" && !(o.shop.upi_id || qr)} onClick={() => setMethod(k)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === k ? "border-brand bg-blue-50 text-brand" : ""}`}>{k === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
+      {method === "upi" && (link || qr) && <PayQr path={qr} link={link} amount={m(payable)} />}
       <button onClick={() => run(supabase.rpc("choose_payment", { p_token: token, p_method: method }))} className="w-full rounded-lg bg-brand py-3 font-medium text-white">{method === "upi" ? "I have paid – notify the shop" : "Send to shop"}</button></div>);
   }
   if (o.status === "pending") return wrap("Waiting for the shop", <p className="text-sm text-slate-600">{o.shop.name} has received your order of {m(payable)} and is {o.method === "upi" ? "confirming your UPI payment" : "waiting for your cash payment at the counter"}. Keep this page open.</p>);
