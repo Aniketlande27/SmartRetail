@@ -6,7 +6,7 @@ import AuthShell, { btnCls } from "./auth/AuthShell";
 
 export default function Join() {
   const { token } = useParams(); const { session, loading, refreshShop, selectShop } = useAuth(); const nav = useNavigate(); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const join = async () => { setBusy(true); setErr(""); const { data, error } = await supabase.rpc("accept_invite", { p_token: token }); setBusy(false); if (error) return setErr(error.message); await refreshShop(); selectShop(data as string); nav("/"); };
+  const join = async () => { setBusy(true); setErr(""); const { data, error } = await supabase.rpc("accept_invite", { p_token: token }); setBusy(false); if (error) return setErr(error.message); await refreshShop(); selectShop(data as string); nav("/dashboard"); };
   return (
     <AuthShell title="Join shop" title2="Join a shop team">
       {loading ? <p className="text-sm text-slate-500">Loading…</p> : session

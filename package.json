@@ -21,7 +21,8 @@
   "@hookform/resolvers": "^3.9.0",
   "@zxing/browser": "^0.1.5",
   "@zxing/library": "^0.21.3",
-  "qrcode.react": "^4.1.0"
+  "qrcode.react": "^4.1.0",
+  "framer-motion": "^12.0.0"
  },
  "devDependencies": {
   "@types/react": "^18.3.12",

@@ -12,7 +12,7 @@ export default function Login() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) });
   const onSubmit = handleSubmit(async (v) => {
     setErr(""); const { error } = await supabase.auth.signInWithPassword(v);
-    if (error) setErr("Email or password is incorrect, or the email is not confirmed yet."); else nav("/");
+    if (error) setErr("Email or password is incorrect, or the email is not confirmed yet."); else nav("/dashboard");
   });
   return (
     <AuthShell title="Log in">

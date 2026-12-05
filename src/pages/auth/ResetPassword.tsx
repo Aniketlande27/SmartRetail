@@ -11,7 +11,7 @@ const schema = z.object({ password: z.string().min(8, "Use at least 8 characters
 export default function ResetPassword() {
   const { session, loading } = useAuth(); const nav = useNavigate(); const [err, setErr] = useState("");
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) });
-  const onSubmit = handleSubmit(async (v) => { const { error } = await supabase.auth.updateUser({ password: v.password }); if (error) setErr(error.message); else nav("/"); });
+  const onSubmit = handleSubmit(async (v) => { const { error } = await supabase.auth.updateUser({ password: v.password }); if (error) setErr(error.message); else nav("/dashboard"); });
   return (
     <AuthShell title="Reset password" title2="Choose a new password">
       {!loading && !session ? <p className="text-sm">This reset link is invalid or has expired. <Link className="text-brand" to="/forgot-password">Request a new one</Link>.</p> :

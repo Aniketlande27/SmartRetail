@@ -46,11 +46,6 @@
   ],
   "redirects": [
     {
-      "source": "/dashboard",
-      "destination": "/",
-      "statusCode": 301
-    },
-    {
       "source": "/register",
       "destination": "/signup",
       "statusCode": 301

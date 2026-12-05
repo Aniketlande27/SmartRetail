@@ -1,5 +1,6 @@
 # Replace YOUR-DOMAIN. Staging sites also send noindex (VITE_ALLOW_INDEXING is not "true" there).
 User-agent: *
+Allow: /$
 Allow: /privacy
 Allow: /faq
 Allow: /login

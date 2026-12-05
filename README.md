@@ -44,3 +44,8 @@ After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; rep
 - Run migration 012. Owners upload their payment QR in Settings; staff and customers see the same image (customers type the amount; the owner confirms in their UPI app).
 - Customer pages (/s/<code>, /o/<token>) are public and need no login. If a Vercel login appears, turn off Deployment Protection (Vercel Authentication) for production.
 - Accent themes live in src/index.css (CSS variables) and are picked in Settings > Appearance.
+
+## Landing page
+- The public home page (`/`) lives in `src/landing/` (components, copy in `src/landing/data/content.js`). Logged-in users are sent to `/dashboard`.
+- Its dark styles are scoped to the `.landing` wrapper in `src/index.css`, so the app keeps its own look.
+- Needs `npm install` (adds framer-motion). Sample figures on the page are labelled "Sample data".

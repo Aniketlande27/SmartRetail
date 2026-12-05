@@ -4,7 +4,7 @@ import { usePageMeta } from "../lib/useMeta";
 function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="border-b bg-white"><nav aria-label="Public" className="mx-auto flex max-w-3xl items-center justify-between p-4 text-sm"><Link to="/login" className="font-bold text-brand">Smart Retail</Link>
+      <header className="border-b bg-white"><nav aria-label="Public" className="mx-auto flex max-w-3xl items-center justify-between p-4 text-sm"><Link to="/" className="font-bold text-brand">Smart Retail</Link>
         <span className="flex gap-4"><Link to="/faq">FAQ</Link><Link to="/privacy">Privacy Policy</Link><Link to="/login">Log in</Link></span></nav></header>
       <main className="mx-auto max-w-3xl space-y-4 p-4 sm:p-8"><h1 className="text-2xl font-bold">{title}</h1>{children}</main>
       <footer className="border-t p-4 text-center text-xs text-slate-500"><Link to="/privacy">Privacy Policy</Link> · <Link to="/faq">FAQ</Link></footer>

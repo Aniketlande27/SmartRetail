@@ -22,12 +22,12 @@ export default function RegisterShop() {
   const nav = useNavigate(); const [err, setErr] = useState("");
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { category: "" } });
   // Registration is only for first-time users, or when adding another shop on purpose.
-  if (shop && !isNew) return <Navigate to="/" replace />;
+  if (shop && !isNew) return <Navigate to="/dashboard" replace />;
   const onSubmit = handleSubmit(async (v) => {
     setErr("");
     const { data, error } = await supabase.rpc("create_shop", { p_name: v.name, p_owner: v.owner, p_mobile: v.mobile, p_email: v.email, p_address: v.address, p_gstin: v.gstin, p_category: v.category });
     if (error) return setErr(error.message);
-    await refreshShop(); selectShop(data as string); nav("/");
+    await refreshShop(); selectShop(data as string); nav("/dashboard");
   });
   return (
     <AuthShell title="Register shop" title2={isNew ? "Add another shop" : "Set up your shop"}>
@@ -43,7 +43,7 @@ export default function RegisterShop() {
           <select className={inputCls} {...register("category")}><option value="">Select…</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
         {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
         <button className={btnCls} disabled={isSubmitting}>{isSubmitting ? "Saving…" : "Create shop"}</button>
-        <div className="flex justify-between text-sm">{isNew ? <Link to="/" className="text-brand">Cancel</Link> : <span />}<button type="button" onClick={signOut} className="text-brand">Log out</button></div>
+        <div className="flex justify-between text-sm">{isNew ? <Link to="/dashboard" className="text-brand">Cancel</Link> : <span />}<button type="button" onClick={signOut} className="text-brand">Log out</button></div>
       </form>
     </AuthShell>);
 }

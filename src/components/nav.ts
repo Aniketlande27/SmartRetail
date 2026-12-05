@@ -1,6 +1,6 @@
 import { LayoutDashboard, Package, Boxes, ReceiptText, History, Users, Wallet, ClipboardCheck, BarChart3, Settings } from "lucide-react";
 export const NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, phase: 1 },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, phase: 1 },
   { to: "/products", label: "Products", icon: Package, phase: 3 },
   { to: "/inventory", label: "Inventory", icon: Boxes, phase: 4 },
   { to: "/billing", label: "New Bill", icon: ReceiptText, phase: 5 },

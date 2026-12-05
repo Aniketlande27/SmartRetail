@@ -26,6 +26,7 @@ import Join from "./pages/Join";
 import ProductDetail from "./pages/ProductDetail";
 import Consent from "./components/Consent";
 import Payments from "./pages/Payments";
+import Home from "./pages/Home";
 import Products from "./pages/Products";
 import RegisterShop from "./pages/auth/RegisterShop";
 
@@ -34,6 +35,7 @@ export default function App() {
     <AuthProvider>
       <Consent />
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/s/:code" element={<Storefront />} />
         <Route path="/o/:token" element={<OrderStatus />} />
         <Route path="/join/:token" element={<Join />} />
@@ -46,7 +48,7 @@ export default function App() {
         <Route element={<RequireAuth needShop={false} />}><Route path="/register-shop" element={<RegisterShop />} /></Route>
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>
-            <Route index element={<Dashboard />} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="products" element={<Products />} />
             <Route path="products/:id" element={<ProductDetail />} />
             <Route path="inventory" element={<Inventory />} />
@@ -59,7 +61,7 @@ export default function App() {
             <Route path="customers" element={<Customers />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="invoice/:id" element={<InvoiceView />} />
-            {NAV.filter((n) => n.to !== "/" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/payments" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
+            {NAV.filter((n) => n.to !== "/" && n.to !== "/dashboard" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/payments" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
               <Route key={n.to} path={n.to.slice(1)} element={<ComingSoon title={n.label} phase={n.phase} />} />))}
             <Route path="*" element={<NotFound />} />
           </Route>
