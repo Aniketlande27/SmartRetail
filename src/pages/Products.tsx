@@ -64,6 +64,7 @@ export default function Products() {
     const { error } = await supabase.from("categories").delete().eq("id", c.id);
     setMsg(error ? "Move or archive this category's products before deleting it." : ""); load();
   };
+  const loadSample = async () => { if (!shop) return; setMsg(""); const { error } = await supabase.rpc("load_sample_data", { p_shop: shop.id }); if (error) setMsg(error.message); else load(); };
   const badge = { ok: "bg-green-100 text-green-700", low: "bg-orange-100 text-orange-700", out: "bg-red-100 text-red-700" } as const;
   const label = { ok: "In stock", low: "Low stock", out: "Out of stock" } as const;
 
@@ -71,6 +72,7 @@ export default function Products() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">Products</h1>
+        {shop?.role === "owner" && !prods.length && <button onClick={loadSample} className="rounded-lg border bg-white px-4 py-2.5 text-sm font-medium">Load sample data</button>}
         <button onClick={() => setEditing("new")} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white"><Plus size={16} />Add product</button>
       </div>
       <div className="flex flex-wrap gap-2">

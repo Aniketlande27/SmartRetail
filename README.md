@@ -55,3 +55,6 @@ After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; rep
 - Test mode only: payments are rows in supplier_payments. Use synthetic bank details.
 - extract-invoice (AI reading of pasted text), create-checkout and stripe-webhook are UNTESTED templates in supabase/functions. Photos/scans, voice and Hindi/Marathi chat are not built.
 - Stripe: see the steps in the chat answer. Set VITE_STRIPE_ENABLED=true only after deploying create-checkout and stripe-webhook.
+
+## Sample data
+Run migration 014, then Products > "Load sample data" (owner, empty catalogue). Files and expected results are in `sample-data/` (products.csv, customers.csv, TEST_SCENARIOS.md).

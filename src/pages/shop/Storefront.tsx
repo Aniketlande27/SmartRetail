@@ -23,7 +23,8 @@ export default function Storefront() {
     const t = setTimeout(async () => { const { data } = await supabase.rpc("public_search_products", { p_code: code, p_q: q }); setRes((data ?? []) as R[]); }, 250);
     return () => clearTimeout(t);
   }, [q, code]);
-  const add = (r: R) => setCart((c) => c.some((x) => x.id === r.id) ? c.map((x) => x.id === r.id ? { ...x, qty: Math.min(50, x.qty + 1) } : x) : [...c, { ...r, qty: 1 }]);
+  const add = (r: R, q = 1) => setCart((c) => c.some((x) => x.id === r.id) ? c.map((x) => x.id === r.id ? { ...x, qty: Math.min(50, +(x.qty + q).toFixed(3)) } : x) : [...c, { ...r, qty: Math.min(50, q) }]);
+  const setQty = (id: string, n: number) => setCart((c) => c.map((x) => (x.id === id ? { ...x, qty: n } : x)));
   const step = (id: string, d: number) => setCart((c) => c.map((x) => x.id === id ? { ...x, qty: Math.max(1, Math.min(50, x.qty + d)) } : x));
   let raw = 0; cart.forEach((l) => { const g = Math.round(l.qty * Math.round(l.price * 100)); raw += g + Math.round((g * l.gst_rate) / 100); });
   const total = Math.round(raw / 100) * 100;
@@ -48,14 +49,11 @@ export default function Storefront() {
     <div className="mx-auto max-w-lg space-y-4 p-4">
       <h1 className="text-xl font-bold">{shop.name}</h1>{shop.address && <p className="text-xs text-slate-500">{shop.address}{shop.mobile ? ` · ${shop.mobile}` : ""}</p>}<p className="text-sm text-slate-500">Search items, add them to your cart and send your order to the shop. No login needed.</p>
       <div className="relative"><Search size={16} className="absolute left-3 top-3.5 text-slate-400" aria-hidden /><input aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for an item" className={`${inp} pl-9`} /></div>
-      <ul className="space-y-2">{res.map((r) => (
-        <li key={r.id} className="flex items-center justify-between rounded-xl border bg-white p-3"><div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{rs(Math.round(r.price * 100))} / {r.unit}</div></div>
-          <div className="flex items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-xs ${r.available ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>{r.available ? "Available" : "Not available"}</span>
-            <button disabled={!r.available} onClick={() => add(r)} aria-label={`Add ${r.name}`} className="rounded-lg bg-brand p-2 text-white disabled:opacity-40"><Plus size={16} /></button></div></li>))}
+      <ul className="space-y-2">{res.map((r) => <ResultRow key={r.id} r={r} onAdd={add} />)}
         {q.trim() && !res.length && <li className="text-sm text-slate-500">No items found.</li>}</ul>
       <section className="space-y-3 rounded-xl border bg-white p-4"><h2 className="font-semibold">Your cart</h2>
         {cart.map((l) => (<div key={l.id} className="flex items-center justify-between text-sm"><span className="flex-1">{l.name}</span>
-          <button aria-label="Decrease" onClick={() => step(l.id, -1)} className="rounded border p-1"><Minus size={14} /></button><span className="w-8 text-center">{l.qty}</span><button aria-label="Increase" onClick={() => step(l.id, 1)} className="rounded border p-1"><Plus size={14} /></button>
+          <button aria-label="Decrease" onClick={() => step(l.id, -1)} className="rounded border p-1"><Minus size={14} /></button><QtyInput value={l.qty} onCommit={(n) => setQty(l.id, n)} label={`Quantity of ${l.name}`} /><button aria-label="Increase" onClick={() => step(l.id, 1)} className="rounded border p-1"><Plus size={14} /></button>
           <button aria-label={`Remove ${l.name}`} onClick={() => setCart(cart.filter((x) => x.id !== l.id))} className="ml-2 p-1 text-red-600"><Trash2 size={16} /></button></div>))}
         {!cart.length && <p className="text-sm text-slate-500">Your cart is empty.</p>}
         {!!cart.length && <>
@@ -73,4 +71,19 @@ export default function Storefront() {
       </section>
       <p className="pt-2 text-center text-xs text-slate-400">Powered by Smart Retail</p>
     </div>);
+}
+
+function QtyInput({ value, onCommit, label }: { value: number; onCommit: (n: number) => void; label: string }) {
+  const [t, setT] = useState(String(value));
+  useEffect(() => setT(String(value)), [value]);
+  return <input aria-label={label} inputMode="decimal" value={t} onChange={(e) => { const v = e.target.value; if (!/^\d{0,2}(\.\d{0,3})?$/.test(v)) return; setT(v); const n = Number(v); if (n > 0 && n <= 50) onCommit(n); }} onBlur={() => setT(String(value))} className="w-16 rounded border px-2 py-1 text-center text-sm" />;
+}
+
+function ResultRow({ r, onAdd }: { r: R; onAdd: (r: R, q: number) => void }) {
+  const [q, setQ] = useState(1);
+  return (
+    <li className="flex items-center justify-between rounded-xl border bg-white p-3"><div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{rs(Math.round(r.price * 100))} / {r.unit}</div></div>
+      <div className="flex items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-xs ${r.available ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>{r.available ? "Available" : "Not available"}</span>
+        {r.available && <QtyInput value={q} onCommit={setQ} label={`Quantity of ${r.name}`} />}
+        <button disabled={!r.available} onClick={() => onAdd(r, q)} aria-label={`Add ${r.name}`} className="rounded-lg bg-brand p-2 text-white disabled:opacity-40"><Plus size={16} /></button></div></li>);
 }

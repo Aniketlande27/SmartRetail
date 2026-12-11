@@ -1,0 +1,11 @@
+name,category,unit,selling_price,purchase_price,gst_percent,opening_stock,min_stock,barcode,sku,expected_status
+Rice,Grocery,kg,60,48,5,120,30,8901000000011,SAMPLE-001,In stock
+Sugar,Grocery,kg,45,38,5,18,25,8901000000012,SAMPLE-002,Low stock
+Cooking Oil,Grocery,litre,150,128,5,40,15,8901000000013,SAMPLE-003,In stock
+Milk (500ml),Dairy,pack,30,26,0,0,20,8901000000014,SAMPLE-004,Out of stock
+Tea (250g),Beverages,pack,120,98,5,9,12,8901000000015,SAMPLE-005,Low stock
+Biscuits,Snacks,pack,10,8,18,200,50,8901000000016,SAMPLE-006,In stock
+Soap,Household,piece,35,28,18,64,20,8901000000017,SAMPLE-007,In stock
+Detergent,Household,pack,110,90,18,0,10,8901000000018,SAMPLE-008,Out of stock
+Salt (1kg),Grocery,pack,25,20,0,80,20,8901000000019,SAMPLE-009,In stock
+Atta (5kg),Grocery,pack,250,215,0,35,10,8901000000020,SAMPLE-010,In stock
