@@ -27,6 +27,7 @@ import ProductDetail from "./pages/ProductDetail";
 import Consent from "./components/Consent";
 import Payments from "./pages/Payments";
 import Home from "./pages/Home";
+import Suppliers from "./pages/Suppliers";
 import Products from "./pages/Products";
 import RegisterShop from "./pages/auth/RegisterShop";
 
@@ -56,12 +57,13 @@ export default function App() {
             <Route path="sales" element={<Sales />} />
             <Route path="orders" element={<Orders />} />
             <Route path="payments" element={<Payments />} />
+            <Route path="suppliers" element={<Suppliers />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />
             <Route path="customers" element={<Customers />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="invoice/:id" element={<InvoiceView />} />
-            {NAV.filter((n) => n.to !== "/" && n.to !== "/dashboard" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/payments" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
+            {NAV.filter((n) => n.to !== "/" && n.to !== "/dashboard" && n.to !== "/products" && n.to !== "/inventory" && n.to !== "/billing" && n.to !== "/reports" && n.to !== "/settings" && n.to !== "/suppliers" && n.to !== "/payments" && n.to !== "/orders" && n.to !== "/sales" && n.to !== "/customers").map((n) => (
               <Route key={n.to} path={n.to.slice(1)} element={<ComingSoon title={n.label} phase={n.phase} />} />))}
             <Route path="*" element={<NotFound />} />
           </Route>

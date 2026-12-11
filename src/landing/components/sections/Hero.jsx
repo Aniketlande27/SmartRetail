@@ -25,7 +25,7 @@ export default function Hero() {
             </Reveal>
             <Reveal delay={0.1}>
               <p className="text-base text-white/70 sm:text-lg">
-                Scan barcodes, bill in seconds, track stock and take UPI payments. Customers can order from a QR code at your counter, with no app and no login.
+                Bill by barcode or name, track stock and take UPI payments. Customers can order from a QR code at your counter, with no app and no login.
               </p>
             </Reveal>
             <Reveal delay={0.15}>

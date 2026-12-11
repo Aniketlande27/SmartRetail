@@ -52,7 +52,7 @@ export default function Features() {
               <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-cyan-500/20 via-slate-950/60 to-purple-600/20 p-6">
                 <p className="text-xs uppercase tracking-[0.3em] text-white/50">At the counter</p>
                 <p className="mt-4 text-3xl font-semibold">Scan to bill</p>
-                <p className="text-sm text-white/60">Add items by barcode, name or camera and confirm in one tap.</p>
+                <p className="text-sm text-white/60">Add items by barcode or name and confirm in one tap.</p>
                 <div className="mt-4 h-2 rounded-full bg-white/10">
                   <div className="h-2 w-[70%] rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600" />
                 </div>

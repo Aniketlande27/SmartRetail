@@ -49,3 +49,9 @@ After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; rep
 - The public home page (`/`) lives in `src/landing/` (components, copy in `src/landing/data/content.js`). Logged-in users are sent to `/dashboard`.
 - Its dark styles are scoped to the `.landing` wrapper in `src/index.css`, so the app keeps its own look.
 - Needs `npm install` (adds framer-motion). Sample figures on the page are labelled "Sample data".
+
+## Suppliers module (RP-1) and Stripe
+- Run migration 013. Suppliers page: suppliers + purchase orders, invoice rules engine (duplicate, order/amount match, changed bank details, weekly budget, cash buffer), owner approval queue, test-mode payments, plain-language log with CSV export, demo week with known outcomes.
+- Test mode only: payments are rows in supplier_payments. Use synthetic bank details.
+- extract-invoice (AI reading of pasted text), create-checkout and stripe-webhook are UNTESTED templates in supabase/functions. Photos/scans, voice and Hindi/Marathi chat are not built.
+- Stripe: see the steps in the chat answer. Set VITE_STRIPE_ENABLED=true only after deploying create-checkout and stripe-webhook.

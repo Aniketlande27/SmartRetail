@@ -16,7 +16,7 @@ export const heroStats = [
 export const trustBadges = ['Kirana', 'General stores', 'Pharmacies', 'Clothing', 'Stationery']
 
 export const capabilities = [
-  { title: 'Barcode billing', description: 'Scan with the phone camera, type a barcode or search by name. Totals are checked on the server.', icon: ScanLine },
+  { title: 'Barcode billing', description: 'Type or scan a barcode with a handheld scanner, or search by name. Totals are checked on the server.', icon: ScanLine },
   { title: 'Inventory and alerts', description: 'Stock updates with every sale. Low-stock and out-of-stock alerts reach you automatically.', icon: Boxes },
   { title: 'Customer QR ordering', description: 'Customers scan your QR, pick items and send an order. No app and no login.', icon: QrCode },
   { title: 'Your own payment QR', description: 'Upload the UPI QR from your payment app. You confirm each payment yourself.', icon: Smartphone },

@@ -14,6 +14,7 @@ type O = { status: string; reject_reason: string | null; method: string | null; 
 const m = (n: number) => inr(Number(Number(n).toFixed(2)));
 const inp = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm";
 
+const STRIPE = import.meta.env.VITE_STRIPE_ENABLED === "true";
 export default function OrderStatus() {
   usePageMeta("Your order");
   const { token } = useParams(); const [o, setO] = useState<O | null | undefined>(undefined); const [err, setErr] = useState(""); const [offer, setOffer] = useState(""); const [note, setNote] = useState(""); const [method, setMethod] = useState<"cash" | "upi">("cash");
@@ -26,6 +27,7 @@ export default function OrderStatus() {
     poll(); return () => { live = false; clearTimeout(t); };
   }, [load]);
   const run = async (fn: PromiseLike<{ error: { message: string } | null }>) => { setErr(""); const { error } = await fn; if (error) setErr(error.message); else load(); };
+  const payOnline = async () => { setErr(""); const { data, error } = await supabase.functions.invoke("create-checkout", { body: { token } }); if (error || !data?.url) return setErr("Online payment is not available right now."); window.location.href = data.url; };
   if (o === undefined) return <p className="p-6 text-sm text-slate-500">Loading…</p>;
   if (o === null) return <p className="p-6 text-sm">This order link is not valid.</p>;
   const payable = o.agreed_total ?? o.total;
@@ -45,9 +47,10 @@ export default function OrderStatus() {
     return wrap("Price agreed", <div className="space-y-3 text-sm"><p>Final price: <b>{m(payable)}</b></p>
       <div className="grid grid-cols-2 gap-2">{(["cash", "upi"] as const).map((k) => <button key={k} disabled={k === "upi" && !(o.shop.upi_id || qr)} onClick={() => setMethod(k)} className={`rounded-lg border py-2.5 font-medium disabled:opacity-40 ${method === k ? "border-brand bg-blue-50 text-brand" : ""}`}>{k === "cash" ? "Pay cash at counter" : "Pay with UPI"}</button>)}</div>
       {method === "upi" && (link || qr) && <PayQr path={qr} link={link} amount={m(payable)} />}
-      <button onClick={() => run(supabase.rpc("choose_payment", { p_token: token, p_method: method }))} className="w-full rounded-lg bg-brand py-3 font-medium text-white">{method === "upi" ? "I have paid – notify the shop" : "Send to shop"}</button></div>);
+      <button onClick={() => run(supabase.rpc("choose_payment", { p_token: token, p_method: method }))} className="w-full rounded-lg bg-brand py-3 font-medium text-white">{method === "upi" ? "I have paid – notify the shop" : "Send to shop"}</button>
+      {STRIPE && <button onClick={payOnline} className="w-full rounded-lg border py-3 font-medium">Pay online with Stripe</button>}</div>);
   }
-  if (o.status === "pending") return wrap("Waiting for the shop", <p className="text-sm text-slate-600">{o.shop.name} has received your order of {m(payable)} and is {o.method === "upi" ? "confirming your UPI payment" : "waiting for your cash payment at the counter"}. Keep this page open.</p>);
+  if (o.status === "pending") return wrap("Waiting for the shop", <><p className="text-sm text-slate-600">{o.shop.name} has received your order of {m(payable)} and is {o.method === "upi" ? "confirming your UPI payment" : "waiting for your cash payment at the counter"}. Keep this page open.</p>{STRIPE && <button onClick={payOnline} className="w-full rounded-lg border py-3 font-medium">Pay online with Stripe instead</button>}</>);
   if (o.status === "rejected" || !o.invoice) return wrap("Order not accepted", <p className="text-sm text-slate-600">{o.reject_reason ?? "The shop could not accept this order."} Please speak to the shop.</p>);
   const v = o.invoice;
   return (

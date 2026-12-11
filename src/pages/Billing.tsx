@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BrowserMultiFormatReader } from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 import { QRCodeSVG } from "qrcode.react";
 import PayQr from "../components/PayQr";
-import { Camera, Minus, Pause, Play, Plus, Search, Square, Trash2 } from "lucide-react";
+import { Minus, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthContext";
 import { Line, lineCalc, rs, totals } from "../lib/billing";
@@ -12,7 +10,6 @@ import { Line, lineCalc, rs, totals } from "../lib/billing";
 type Found = { id: string; name: string; barcode: string | null; unit: string; selling_price: number; gst_rate: number; inventory: { quantity: number } | { quantity: number }[] | null };
 const SEL = "id,name,barcode,unit,selling_price,gst_rate,inventory(quantity)";
 const stockOf = (r: Found) => Number((Array.isArray(r.inventory) ? r.inventory[0]?.quantity : r.inventory?.quantity) ?? 0);
-const FORMATS = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39];
 const cell = "w-full rounded border px-2 py-1.5 text-sm disabled:bg-slate-100";
 
 export default function Billing() {
@@ -20,14 +17,12 @@ export default function Billing() {
   const canEdit = shop?.role === "owner" || shop?.role === "manager";
   const [lines, setLines] = useState<Line[]>([]); const linesRef = useRef<Line[]>([]);
   const commit = (n: Line[]) => { linesRef.current = n; setLines(n); };
-  const [scan, setScan] = useState<"idle" | "scanning" | "paused">("idle");
   const [note, setNote] = useState<{ t: string; ok: boolean } | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null); const [custom, setCustom] = useState({ name: "", price: "", gst: "0" });
   const [manual, setManual] = useState(""); const [q, setQ] = useState(""); const [results, setResults] = useState<Found[]>([]);
   const [cust, setCust] = useState({ name: "", mobile: "" }); const [method, setMethod] = useState("Cash"); const [pay, setPay] = useState("paid"); const [paidAmt, setPaidAmt] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const key = useRef(crypto.randomUUID());
-  const videoRef = useRef<HTMLVideoElement>(null); const controls = useRef<{ stop: () => void } | null>(null);
-  const paused = useRef(false); const last = useRef({ code: "", t: 0 }); const inflight = useRef(new Set<string>());
+  const inflight = useRef(new Set<string>());
   const say = (t: string, ok = false) => setNote({ t, ok });
   const [upi, setUpi] = useState<string | null>(null); const [qrp, setQrp] = useState<string | null>(null);
   useEffect(() => { if (shop) supabase.from("shops").select("upi_id,payment_qr_path").eq("id", shop.id).maybeSingle().then(({ data }) => { setUpi(data?.upi_id ?? null); setQrp(data?.payment_qr_path ?? null); }); }, [shop?.id]);
@@ -50,28 +45,6 @@ export default function Billing() {
       setUnknown(null); add(data as unknown as Found);
     } finally { inflight.current.delete(code); }
   };
-  const onDecode = (code: string) => {
-    if (paused.current) return; const now = Date.now();
-    if (last.current.code === code && now - last.current.t < 2000) { last.current.t = now; return; } // same barcode still in view
-    last.current = { code, t: now }; lookup(code);
-  };
-  const decodeRef = useRef(onDecode); decodeRef.current = onDecode;
-
-  const start = async () => {
-    try {
-      const reader = new BrowserMultiFormatReader(new Map<DecodeHintType, unknown>([[DecodeHintType.POSSIBLE_FORMATS, FORMATS]]));
-      controls.current = await reader.decodeFromConstraints({ video: { facingMode: "environment" } }, videoRef.current!, (res) => { if (res) decodeRef.current(res.getText()); });
-      paused.current = false; setScan("scanning");
-    } catch (e) {
-      const n = (e as { name?: string })?.name;
-      say(n === "NotAllowedError" ? "Camera permission denied. Allow camera access in the browser and try again." : n === "NotFoundError" ? "No camera found. Use manual entry." : "Could not start the camera (it needs HTTPS or localhost).");
-      setScan("idle");
-    }
-  };
-  const pause = () => { paused.current = true; videoRef.current?.pause(); setScan("paused"); };
-  const resume = () => { paused.current = false; videoRef.current?.play(); setScan("scanning"); };
-  const stop = () => { controls.current?.stop(); controls.current = null; setScan("idle"); };
-  useEffect(() => () => controls.current?.stop(), []);
 
   useEffect(() => {
     if (q.trim().length < 2 || !shop) return setResults([]);
@@ -118,14 +91,7 @@ export default function Billing() {
       <h1 className="text-xl font-bold">New Bill</h1>
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="space-y-3 rounded-xl border bg-white p-4 shadow-sm">
-          <h2 className="font-semibold">Scan products</h2>
-          <video ref={videoRef} muted playsInline className={`w-full rounded-lg bg-slate-900 ${scan === "idle" ? "hidden" : ""}`} aria-label="Camera preview" />
-          <div className="flex flex-wrap gap-2 text-sm">
-            {scan === "idle" && <button onClick={start} className="inline-flex items-center gap-2 rounded-lg bg-brand px-3 py-2 text-white"><Camera size={16} />Start scanning</button>}
-            {scan === "scanning" && <button onClick={pause} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2"><Pause size={16} />Pause</button>}
-            {scan === "paused" && <button onClick={resume} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2"><Play size={16} />Resume</button>}
-            {scan !== "idle" && <button onClick={stop} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2"><Square size={16} />Stop</button>}
-          </div>
+          <h2 className="font-semibold">Add products</h2>
           {note && <p role="status" className={`text-sm ${note.ok ? "text-green-700" : "text-red-600"}`}>{note.t}</p>}
           <form onSubmit={(e) => { e.preventDefault(); lookup(manual); setManual(""); }} className="flex gap-2">
             <input aria-label="Barcode" value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Type barcode" inputMode="numeric" className={cell} /><button className="rounded-lg border px-3 text-sm">Add</button></form>
