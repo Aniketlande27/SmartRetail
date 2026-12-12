@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut, Bell, Menu, PanelLeftClose, PanelLeftOpen, Search, Store, X } from "lucide-react";
 import { NAV } from "./nav";
 import ShopSwitcher from "./ShopSwitcher";
+import ChatWidget from "../assistant/ChatWidget";
 import { useAuth } from "../auth/AuthContext";
 
 export default function Layout() {
@@ -55,6 +56,7 @@ export default function Layout() {
           <button onClick={signOut} aria-label="Log out" title="Log out" className="rounded-lg p-2 hover:bg-slate-100"><LogOut size={18} /></button>
         </header>
         <main className="p-4 md:p-6"><Outlet /></main>
+        <ChatWidget />
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthCtx.Provider value={{ session, shop, shops, shopError, loading, refreshShop: () => loadShops(session), selectShop,
-      signOut: async () => { await supabase.auth.signOut(); } }}>
+      signOut: async () => { try { [localStorage, sessionStorage].forEach((st) => Object.keys(st).filter((k) => k.startsWith("sr_assistant_")).forEach((k) => st.removeItem(k))); } catch { /* ignore */ } await supabase.auth.signOut(); } }}>
       {children}
     </AuthCtx.Provider>);
 }

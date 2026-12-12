@@ -64,3 +64,8 @@ Run migration 014, then Products > "Load sample data" (owner, empty catalogue). 
 - Suppliers > Invoices can read a photo (free in-browser OCR, English/Hindi/Marathi), pasted text, or use AI (extract-invoice function, untested template).
 - Suppliers > Voice assistant: chat or voice in English/Hindi/Marathi (read-only). Uses the browser's speech tools, or Bhashini through the `bhashini` function (untested template) when VITE_BHASHINI_ENABLED=true.
 - Bhashini setup steps are in the chat answer. Run `npm install` (adds tesseract.js).
+
+## Shop assistant (chatbot)
+- A floating chat button on every logged-in page. Run migration 015. Works without any AI key: commands (open pages), sales analysis for any number of days, stock, orders, unpaid bills, supplier approvals, in English/Hindi/Marathi, with voice.
+- It opens by itself with a short briefing on Orders, Inventory, Payments and Suppliers (toggle in the chat header).
+- Security: read-only; data only through membership-checked database functions; can only open a fixed list of pages; chat history stays on the device and is wiped at logout; optional AI mode (shop-assistant function, untested template) uses the caller's own login, read-only tools and a rate limit.
