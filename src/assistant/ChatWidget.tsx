@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Download, MessageCircle, Mic, Send, Square, Trash2, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { supabase } from "../lib/supabase";
-import { LANGS, speak, startListening, voiceSupported } from "../lib/voice";
+import { LANGS, hasVoiceFor, speak, speechOutputSupported, startListening, voiceSupported } from "../lib/voice";
 import { brief, greeting, PAGES, respond, type Action, type Lang, type Reply } from "./engine";
 
 type Msg = { from: "you" | "bot"; text: string; chart?: Reply["chart"]; actions?: Action[] };
@@ -55,7 +55,7 @@ export default function ChatWidget() {
             <div className="flex items-center gap-1"><select aria-label="Language" value={prefs.lang} onChange={(e) => setPrefs({ ...prefs, lang: e.target.value as Lang })} className="rounded-lg border bg-white px-2 py-1 text-xs">{LANGS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
               <button aria-label="Clear chat" title="Clear chat" onClick={() => setMsgs([])} className="rounded p-1.5 hover:bg-slate-100"><Trash2 size={16} /></button>
               <button aria-label="Close assistant" onClick={() => setOpen(false)} className="rounded p-1.5 hover:bg-slate-100"><X size={16} /></button></div></header>
-          <div className="flex gap-3 border-b px-3 py-1.5 text-xs text-slate-500"><label className="flex items-center gap-1"><input type="checkbox" checked={prefs.auto} onChange={(e) => setPrefs({ ...prefs, auto: e.target.checked })} />Auto-open on Orders and Inventory</label><label className="flex items-center gap-1"><input type="checkbox" checked={prefs.speak} onChange={(e) => setPrefs({ ...prefs, speak: e.target.checked })} />Speak</label></div>
+          <div className="flex gap-3 border-b px-3 py-1.5 text-xs text-slate-500"><label className="flex items-center gap-1"><input type="checkbox" checked={prefs.auto} onChange={(e) => setPrefs({ ...prefs, auto: e.target.checked })} />Auto-open on Orders and Inventory</label>{speechOutputSupported() && <label className="flex items-center gap-1"><input type="checkbox" checked={prefs.speak} onChange={(e) => setPrefs({ ...prefs, speak: e.target.checked })} />Speak</label>}{prefs.speak && !hasVoiceFor(prefs.lang) && <span className="text-orange-600">No {prefs.lang === "hi" ? "Hindi" : prefs.lang === "mr" ? "Marathi" : "English"} voice on this device</span>}</div>
           <ul className="flex-1 space-y-2 overflow-y-auto p-3 text-sm" aria-live="polite">
             {msgs.map((m, i) => (
               <li key={i} className={m.from === "you" ? "text-right" : ""}><div className={`inline-block max-w-[92%] whitespace-pre-line rounded-xl px-3 py-2 text-left ${m.from === "you" ? "bg-brand text-white" : "bg-slate-100"}`}>{m.text}

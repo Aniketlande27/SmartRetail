@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer } from "lucide-react";
 import PayQr from "../../components/PayQr";
@@ -18,6 +18,8 @@ const STRIPE = import.meta.env.VITE_STRIPE_ENABLED === "true";
 export default function OrderStatus() {
   usePageMeta("Your order");
   const { token } = useParams(); const [o, setO] = useState<O | null | undefined>(undefined); const [err, setErr] = useState(""); const [offer, setOffer] = useState(""); const [note, setNote] = useState(""); const [method, setMethod] = useState<"cash" | "upi">("cash");
+  const [shopCode, setShopCode] = useState<string | null>(null);
+  useEffect(() => { supabase.rpc("order_shop_code", { p_token: token }).then(({ data }) => setShopCode((data as string | null) ?? null)); }, [token]);
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => { supabase.rpc("order_payment_info", { p_token: token }).then(({ data }) => setQr((data as { payment_qr_path: string | null }[] | null)?.[0]?.payment_qr_path ?? null)); }, [token]);
   const load = useCallback(async () => { const { data } = await supabase.rpc("get_order", { p_token: token }); setO(data as O | null); return data as O | null; }, [token]);
@@ -27,13 +29,15 @@ export default function OrderStatus() {
     poll(); return () => { live = false; clearTimeout(t); };
   }, [load]);
   const run = async (fn: PromiseLike<{ error: { message: string } | null }>) => { setErr(""); const { error } = await fn; if (error) setErr(error.message); else load(); };
+  useEffect(() => { if (shopCode && o && (o.status === "approved" || o.status === "rejected")) { try { localStorage.removeItem(`sr_order_${shopCode}`); } catch { /* ignore */ } } }, [shopCode, o?.status]);
+  const cont = (primary: boolean) => shopCode ? <Link to={`/s/${shopCode}`} className={`no-print block w-full rounded-lg py-3 text-center text-sm font-medium ${primary ? "bg-brand text-white" : "border"}`}>Continue shopping</Link> : null;
   const payOnline = async () => { setErr(""); const { data, error } = await supabase.functions.invoke("create-checkout", { body: { token } }); if (error || !data?.url) return setErr("Online payment is not available right now."); window.location.href = data.url; };
   if (o === undefined) return <p className="p-6 text-sm text-slate-500">Loading…</p>;
   if (o === null) return <p className="p-6 text-sm">This order link is not valid.</p>;
   const payable = o.agreed_total ?? o.total;
   const hist = o.negotiation.length > 0 && <ul className="space-y-1 rounded-xl border bg-white p-3 text-left text-xs">{o.negotiation.map((x, k) => <li key={k}><b>{x.from === "shop" ? o.shop.name : "You"}:</b> {x.amount !== null && m(x.amount)} {x.text}</li>)}</ul>;
   const list = <ul className="rounded-xl border bg-white p-3 text-left text-sm">{o.items.map((i, k) => <li key={k} className="flex justify-between py-1"><span>{i.name}</span><span>× {i.quantity}</span></li>)}</ul>;
-  const wrap = (title: string, body: React.ReactNode) => <div className="mx-auto max-w-md space-y-3 p-6 text-center"><h1 className="text-xl font-bold">{title}</h1>{body}{list}{hist}{err && <p role="alert" className="text-sm text-red-600">{err}</p>}</div>;
+  const wrap = (title: string, body: React.ReactNode) => <div className="mx-auto max-w-md space-y-3 p-6 text-center"><h1 className="text-xl font-bold">{title}</h1>{body}{list}{hist}{err && <p role="alert" className="text-sm text-red-600">{err}</p>}{cont(false)}</div>;
   if (o.status === "negotiating") return wrap("Waiting for the shop", <p className="text-sm text-slate-600">You offered {m(o.offer_total ?? 0)} (list price {m(o.total)}). {o.shop.name} will reply here. Keep this page open.</p>);
   if (o.status === "countered") return wrap("The shop replied", <div className="space-y-2 text-sm">
     <p>The shop's price: <b>{m(o.counter_total ?? 0)}</b> (list price {m(o.total)}).</p>
@@ -63,5 +67,6 @@ export default function OrderStatus() {
         <dl className="mt-3 space-y-1 text-sm">{([["Subtotal", m(v.subtotal)], ["Discount", "− " + m(v.discount)], ["GST", m(v.tax)], ["Round off", m(v.round_off)]] as const).map(([a, b]) => <div key={a} className="flex justify-between"><dt className="text-slate-500">{a}</dt><dd>{b}</dd></div>)}
           <div className="flex justify-between border-t pt-2 text-base font-bold"><dt>Total paid</dt><dd>{m(v.total)}</dd></div></dl>
         <p className="mt-3 text-sm">Payment: {o.method === "upi" ? "UPI" : "Cash"} · confirmed by the shop</p><p className="mt-4 text-center text-sm text-slate-500">Thank you for shopping with us!</p>
-      </article></div>);
+      </article>
+      {cont(true)}</div>);
 }

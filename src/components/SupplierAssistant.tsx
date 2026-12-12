@@ -47,6 +47,6 @@ export default function SupplierAssistant({ invs, budget, spent }: { invs: Inv[]
       <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="flex gap-2"><input aria-label="Your question" value={q} onChange={(e) => setQ(e.target.value)} placeholder={lang === "en" ? "Type a question" : lang === "hi" ? "सवाल लिखें" : "प्रश्न लिहा"} className="flex-1 rounded-lg border bg-white px-3 py-2 text-sm" />
         {voiceSupported() && <button type="button" onClick={mic} aria-label={rec ? "Stop recording" : "Speak"} className="rounded-lg border px-3">{rec ? <Square size={16} /> : <Mic size={16} />}</button>}
         <button aria-label="Send" className="rounded-lg bg-brand px-3 text-white"><Send size={16} /></button></form>
-      <p className="text-xs text-slate-500">Read-only: the assistant explains your data but cannot approve or pay. Voice uses Bhashini when configured, otherwise your browser's speech tools.</p>
+      <p className="text-xs text-slate-500">Read-only: the assistant explains your data but cannot approve or pay. Voice uses your browser's speech tools (Chrome or Edge work best for Hindi and Marathi).</p>
     </div>);
 }

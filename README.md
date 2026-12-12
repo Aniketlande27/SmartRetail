@@ -62,8 +62,7 @@ Run migration 014, then Products > "Load sample data" (owner, empty catalogue). 
 ## Dark theme, OCR, voice
 - Every app page uses the dark glass theme from the landing page (src/dark.css, class `app-dark` on <html>); printing still uses white. Remove the `classList.add("app-dark")` line in src/main.tsx to turn it off.
 - Suppliers > Invoices can read a photo (free in-browser OCR, English/Hindi/Marathi), pasted text, or use AI (extract-invoice function, untested template).
-- Suppliers > Voice assistant: chat or voice in English/Hindi/Marathi (read-only). Uses the browser's speech tools, or Bhashini through the `bhashini` function (untested template) when VITE_BHASHINI_ENABLED=true.
-- Bhashini setup steps are in the chat answer. Run `npm install` (adds tesseract.js).
+- Suppliers > Voice assistant: chat or voice in English/Hindi/Marathi (read-only), using the browser's built-in speech toolkit. Run `npm install` (adds tesseract.js).
 
 ## Shop assistant (chatbot)
 - A floating chat button on every logged-in page. Run migration 015. Works without any AI key: commands (open pages), sales analysis for any number of days, stock, orders, unpaid bills, supplier approvals, in English/Hindi/Marathi, with voice.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { Minus, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -14,6 +14,7 @@ const inp = "w-full rounded-lg border bg-white px-3 py-2.5 text-sm";
 export default function Storefront() {
   usePageMeta("Order from this shop");
   const { code } = useParams(); const nav = useNavigate();
+  const [lastOrder] = useState(() => { try { return localStorage.getItem(`sr_order_${code}`); } catch { return null; } });
   const [shop, setShop] = useState<{ name: string; upi_id: string | null; address?: string; mobile?: string; payment_qr_path?: string | null } | null | undefined>(undefined);
   const [q, setQ] = useState(""); const [res, setRes] = useState<R[]>([]); const [cart, setCart] = useState<C[]>([]);
   const [method, setMethod] = useState<"cash" | "upi">("cash"); const [who, setWho] = useState({ name: "", mobile: "" }); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
@@ -34,20 +35,21 @@ export default function Storefront() {
     setErr(""); const offer = Number(neg.offer); if (!cart.length) return setErr("Add at least one item."); if (!Number.isInteger(offer) || offer <= 0 || offer * 100 >= total) return setErr(`Enter a whole-rupee offer below ${rs(total)}.`);
     if (who.mobile && !/^[6-9]\d{9}$/.test(who.mobile)) return setErr("Enter a valid 10-digit mobile number or leave it empty.");
     setBusy(true); const { data, error } = await supabase.rpc("place_negotiation", { p_code: code, p_items: cart.map((c) => ({ product_id: c.id, quantity: c.qty })), p_offer: offer, p_message: neg.msg, p_name: who.name, p_mobile: who.mobile }); setBusy(false);
-    if (error) return setErr(error.message); nav(`/o/${(data as { token: string }).token}`);
+    if (error) return setErr(error.message); { const tk = (data as { token: string }).token; try { localStorage.setItem(`sr_order_${code}`, tk); } catch { /* ignore */ } nav(`/o/${tk}`); }
   };
   const send = async () => {
     setErr(""); if (!cart.length) return setErr("Add at least one item.");
     if (who.mobile && !/^[6-9]\d{9}$/.test(who.mobile)) return setErr("Enter a valid 10-digit mobile number or leave it empty.");
     setBusy(true);
     const { data, error } = await supabase.rpc("place_order", { p_code: code, p_items: cart.map((c) => ({ product_id: c.id, quantity: c.qty })), p_method: method, p_name: who.name, p_mobile: who.mobile });
-    setBusy(false); if (error) return setErr(error.message); nav(`/o/${(data as { token: string }).token}`);
+    setBusy(false); if (error) return setErr(error.message); { const tk = (data as { token: string }).token; try { localStorage.setItem(`sr_order_${code}`, tk); } catch { /* ignore */ } nav(`/o/${tk}`); }
   };
   if (shop === undefined) return <p className="p-6 text-sm text-slate-500">Loading…</p>;
   if (shop === null) return <p className="p-6 text-sm">This shop link is not valid.</p>;
   return (
     <div className="mx-auto max-w-lg space-y-4 p-4">
       <h1 className="text-xl font-bold">{shop.name}</h1>{shop.address && <p className="text-xs text-slate-500">{shop.address}{shop.mobile ? ` · ${shop.mobile}` : ""}</p>}<p className="text-sm text-slate-500">Search items, add them to your cart and send your order to the shop. No login needed.</p>
+      {lastOrder && <Link to={`/o/${lastOrder}`} className="block rounded-lg border p-3 text-sm">You have an order in progress. <span className="font-medium text-brand">View order status</span></Link>}
       <div className="relative"><Search size={16} className="absolute left-3 top-3.5 text-slate-400" aria-hidden /><input aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for an item" className={`${inp} pl-9`} /></div>
       <ul className="space-y-2">{res.map((r) => <ResultRow key={r.id} r={r} onAdd={add} />)}
         {q.trim() && !res.length && <li className="text-sm text-slate-500">No items found.</li>}</ul>
