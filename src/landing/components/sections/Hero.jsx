@@ -119,10 +119,10 @@ export default function Hero() {
               </div>
             </div>
 
-            <div className="absolute -right-6 top-10 hidden animate-float rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-100 shadow-[0_0_25px_rgba(56,189,248,0.45)] lg:block">
+            <div className="absolute -top-5 right-8 hidden animate-float rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-100 shadow-[0_0_25px_rgba(56,189,248,0.45)] lg:block">
               Live stock alerts
             </div>
-            <div className="absolute -left-10 bottom-12 hidden animate-float rounded-2xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 text-xs text-purple-100 shadow-[0_0_25px_rgba(129,140,248,0.45)] lg:block">
+            <div className="absolute -bottom-5 left-8 hidden animate-float rounded-2xl border border-purple-400/30 bg-purple-500/10 px-4 py-3 text-xs text-purple-100 shadow-[0_0_25px_rgba(129,140,248,0.45)] lg:block">
               Customer QR orders
             </div>
           </motion.div>

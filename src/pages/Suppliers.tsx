@@ -5,6 +5,8 @@ import { useAuth } from "../auth/AuthContext";
 import { inr } from "../lib/demoData";
 import { useTick } from "../lib/useTick";
 import { inputCls } from "./auth/AuthShell";
+import { parseInvoiceText, type Parsed } from "../lib/invoiceParse";
+import SupplierAssistant from "../components/SupplierAssistant";
 
 type Sup = { id: string; name: string; phone: string | null; account_no: string | null; ifsc: string | null; upi_id: string | null; is_demo: boolean };
 type PO = { id: string; supplier_id: string; po_number: string; amount: number; description: string | null };
@@ -19,7 +21,7 @@ const weekStart = () => { const d = new Date(); const k = (d.getUTCDay() + 6) % 
 
 export default function Suppliers() {
   const { shop } = useAuth(); const tick = useTick(15000); const isOwner = shop?.role === "owner"; const canEdit = isOwner || shop?.role === "manager";
-  const [tab, setTab] = useState<"invoices" | "suppliers" | "log" | "rules">("invoices");
+  const [tab, setTab] = useState<"invoices" | "suppliers" | "log" | "rules" | "assistant">("invoices");
   const [sups, setSups] = useState<Sup[]>([]); const [pos, setPos] = useState<PO[]>([]); const [invs, setInvs] = useState<Inv[]>([]); const [log, setLog] = useState<Log[]>([]);
   const [rules, setRules] = useState<Rules | null>(null); const [spent, setSpent] = useState(0); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
   const load = useCallback(async () => {
@@ -54,12 +56,13 @@ export default function Suppliers() {
       <div><h1 className="text-xl font-bold">Suppliers</h1><p className="text-sm text-slate-500">Test mode only: no real money moves. Use synthetic bank details, never real banking credentials.</p></div>
       {rules && <div className={box}><div className="flex justify-between text-sm"><span>This week's supplier payments</span><b>{inr(spent)} of {inr(rules.weekly_budget)}</b></div>
         <div className="mt-2 h-2 rounded-full bg-slate-100"><div className={`h-2 rounded-full ${spent > rules.weekly_budget * 0.9 ? "bg-orange-500" : "bg-brand"}`} style={{ width: `${Math.min(100, rules.weekly_budget ? (spent / rules.weekly_budget) * 100 : 0)}%` }} /></div></div>}
-      <div className="inline-flex flex-wrap rounded-lg border bg-white p-1">{tabBtn("invoices", "Invoices")}{tabBtn("suppliers", "Suppliers and orders")}{tabBtn("log", "Payment log")}{tabBtn("rules", "Rules and report")}</div>
+      <div className="inline-flex flex-wrap rounded-lg border bg-white p-1">{tabBtn("invoices", "Invoices")}{tabBtn("suppliers", "Suppliers and orders")}{tabBtn("log", "Payment log")}{tabBtn("rules", "Rules and report")}{tabBtn("assistant", "Voice assistant")}</div>
       {err && <p role="alert" className="text-sm text-red-600">{err}</p>}{msg && <p role="status" className="text-sm text-green-700">{msg}</p>}
       {tab === "invoices" && <InvoicesTab {...{ shop, sups, pos, invs, canEdit, isOwner, run, setMsg, setErr, load }} />}
       {tab === "suppliers" && <SuppliersTab {...{ shop, sups, pos, canEdit, isOwner, run }} />}
       {tab === "log" && <div className={box}><div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">Payment log (plain language)</h2><button onClick={exportCsv} className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"><Download size={14} />Export CSV</button></div>
         <ul className="divide-y text-sm">{log.map((l) => <li key={l.id} className="py-2"><span className="text-xs text-slate-500">{new Date(l.created_at).toLocaleString("en-IN")}</span><br />{l.message}</li>)}{!log.length && <li className="py-3 text-slate-500">Nothing yet.</li>}</ul></div>}
+      {tab === "assistant" && <SupplierAssistant invs={invs} budget={rules?.weekly_budget ?? 0} spent={spent} />}
       {tab === "rules" && <RulesTab {...{ shop, rules, isOwner, run, report, load, setErr, setMsg }} />}
     </div>);
 }
@@ -67,15 +70,27 @@ export default function Suppliers() {
 type Common = { shop: { id: string } | null; canEdit: boolean; isOwner: boolean; run: (fn: PromiseLike<{ error: { message: string } | null }>, ok?: string) => Promise<boolean> };
 function InvoicesTab({ shop, sups, pos, invs, canEdit, isOwner, run, setMsg, setErr, load }: Common & { sups: Sup[]; pos: PO[]; invs: Inv[]; setMsg: (s: string) => void; setErr: (s: string) => void; load: () => void }) {
   const empty = { supplier: "", number: "", amount: "", date: new Date().toISOString().slice(0, 10), po: "", account: "", ifsc: "", note: "", text: "" };
-  const [f, setF] = useState(empty); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
+  const [f, setF] = useState(empty); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [file, setFile] = useState<File | null>(null); const [ocrBusy, setOcrBusy] = useState("");
   const set = (k: keyof typeof empty, v: string) => setF({ ...f, [k]: v });
+  const fill = (p: Parsed, text: string) => {
+    const m = sups.find((x) => text.toLowerCase().includes(x.name.replace(/\s*\(demo\)/i, "").toLowerCase()));
+    setF((c) => ({ ...c, supplier: m?.id ?? c.supplier, number: p.invoice_number ?? c.number, amount: p.amount ? String(p.amount) : c.amount, date: p.invoice_date ?? c.date, po: p.po_number ?? c.po, account: p.bank_account ?? c.account, ifsc: p.ifsc ?? c.ifsc }));
+  };
+  const readText = () => { if (f.text.trim().length < 10) return setErr("Paste the invoice text first."); setErr(""); fill(parseInvoiceText(f.text), f.text); setMsg("Fields filled from the text. Check every field before submitting."); };
+  const readPhoto = async () => {
+    if (!file) return setErr("Choose a photo or scan first."); setErr(""); setOcrBusy("Reading the image. The first time it downloads language data.");
+    try { const { ocrImage } = await import("../lib/ocr"); const text = await ocrImage(file, (p) => setOcrBusy(`Reading the image… ${Math.round(p * 100)}%`)); setF((c) => ({ ...c, text })); fill(parseInvoiceText(text), text); setMsg("Image read. OCR can make mistakes, so check every field."); }
+    catch { setErr("Could not read the image. Try a clearer, straighter photo."); }
+    setOcrBusy("");
+  };
+  const b64 = (x: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(new Error("read")); r.readAsDataURL(x); });
   const read = async () => {
-    setErr(""); if (f.text.trim().length < 10) return setErr("Paste the invoice text first.");
-    const { data, error } = await supabase.functions.invoke("extract-invoice", { body: { text: f.text } });
-    if (error || !data) return setErr("AI reading is not set up yet. Deploy the extract-invoice function (see README), or fill the fields by hand.");
-    const m = sups.find((s) => s.name.toLowerCase().includes(String(data.supplier_name ?? "").toLowerCase()) && data.supplier_name);
-    setF({ ...f, supplier: m?.id ?? f.supplier, number: data.invoice_number ?? f.number, amount: data.amount ? String(data.amount) : f.amount, date: data.invoice_date ?? f.date, po: data.po_number ?? f.po, account: data.bank_account ?? f.account, ifsc: data.ifsc ?? f.ifsc });
-    setMsg("Fields filled from the text. Check them before submitting.");
+    setErr(""); if (f.text.trim().length < 10 && !file) return setErr("Paste the invoice text or choose a photo first.");
+    if (file && file.size > 4 * 1024 * 1024) return setErr("The image is over 4 MB. Use a smaller photo.");
+    const { data, error } = await supabase.functions.invoke("extract-invoice", { body: { text: f.text, image_base64: file ? await b64(file) : undefined, media_type: file?.type } });
+    if (error || !data) return setErr("AI reading is not set up yet. Use the free OCR or text reader, or deploy the extract-invoice function (see README).");
+    fill({ invoice_number: data.invoice_number ?? null, amount: data.amount ?? null, invoice_date: data.invoice_date ?? null, po_number: data.po_number ?? null, bank_account: data.bank_account ?? null, ifsc: data.ifsc ?? null }, String(data.supplier_name ?? ""));
+    setMsg("Fields filled by AI. Check every field before submitting.");
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(""); setMsg(""); if (!shop) return;
@@ -90,8 +105,13 @@ function InvoicesTab({ shop, sups, pos, invs, canEdit, isOwner, run, setMsg, set
     <div className="space-y-3">
       {canEdit && <button onClick={() => setOpen(!open)} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white"><Plus size={16} />New supplier invoice</button>}
       {open && <form onSubmit={submit} className={`${box} space-y-3`}>
-        <details><summary className="cursor-pointer text-sm font-medium">Paste invoice text (Hindi, Marathi or English) and read it with AI</summary>
-          <textarea aria-label="Invoice text" rows={4} value={f.text} onChange={(e) => set("text", e.target.value)} className={`${sm} mt-2`} placeholder="Paste the invoice text here" /><button type="button" onClick={read} className="mt-2 rounded-lg border px-3 py-1.5 text-sm">Read with AI</button></details>
+        <details open><summary className="cursor-pointer text-sm font-medium">Read an invoice from a photo, scan or text (Hindi, Marathi, English)</summary>
+          <div className="mt-2 space-y-2">
+            <input aria-label="Invoice photo or scan" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block text-sm" />
+            <textarea aria-label="Invoice text" rows={4} value={f.text} onChange={(e) => set("text", e.target.value)} className={sm} placeholder="Or paste the invoice text here" />
+            <div className="flex flex-wrap gap-2 text-sm"><button type="button" onClick={readPhoto} disabled={!!ocrBusy} className="rounded-lg border px-3 py-1.5">Read photo (free OCR)</button><button type="button" onClick={readText} className="rounded-lg border px-3 py-1.5">Read pasted text</button><button type="button" onClick={read} className="rounded-lg border px-3 py-1.5">Read with AI</button></div>
+            {ocrBusy && <p className="text-xs text-slate-500">{ocrBusy}</p>}
+            <p className="text-xs text-slate-500">Automatic reading can make mistakes. Check every field; the safety rules still decide the payment.</p></div></details>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">Supplier<select value={f.supplier} onChange={(e) => set("supplier", e.target.value)} className={inputCls}><option value="">Choose…</option>{sups.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <label className="text-sm font-medium">Invoice number<input value={f.number} onChange={(e) => set("number", e.target.value)} className={inputCls} /></label>

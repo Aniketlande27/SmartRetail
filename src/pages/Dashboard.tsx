@@ -47,7 +47,7 @@ export default function Dashboard() {
       <ShopQr />
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="rounded-xl border bg-white p-4 shadow-sm lg:col-span-2"><h2 className="mb-3 font-semibold">Sales, last 7 days</h2>
-          <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={week}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="d" /><YAxis width={50} /><Tooltip formatter={(v: number) => inr(v)} /><Bar dataKey="v" name="Sales" fill="#2563eb" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></section>
+          <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={week}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="d" /><YAxis width={50} /><Tooltip formatter={(v: number) => inr(v)} /><Bar dataKey="v" name="Sales" fill="#22d3ee" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></section>
         <section className="rounded-xl border bg-white p-4 shadow-sm"><h2 className="mb-3 flex items-center gap-2 font-semibold"><TriangleAlert size={16} className="text-orange-500" />Stock alerts</h2>
           <ul className="space-y-2 text-sm">{[...out, ...low].map((p) => <li key={p.name} className="flex justify-between"><span>{p.name}</span><span className={qty(p) <= 0 ? "font-medium text-red-600" : "font-medium text-orange-600"}>{qty(p) <= 0 ? "Out of stock" : `${qty(p)} left`}</span></li>)}
             {!out.length && !low.length && <li className="text-slate-500">All products are in stock.</li>}</ul></section>

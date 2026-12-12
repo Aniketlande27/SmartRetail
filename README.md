@@ -58,3 +58,9 @@ After deploying: set Supabase Site URL + Redirect URLs to the Vercel domain; rep
 
 ## Sample data
 Run migration 014, then Products > "Load sample data" (owner, empty catalogue). Files and expected results are in `sample-data/` (products.csv, customers.csv, TEST_SCENARIOS.md).
+
+## Dark theme, OCR, voice
+- Every app page uses the dark glass theme from the landing page (src/dark.css, class `app-dark` on <html>); printing still uses white. Remove the `classList.add("app-dark")` line in src/main.tsx to turn it off.
+- Suppliers > Invoices can read a photo (free in-browser OCR, English/Hindi/Marathi), pasted text, or use AI (extract-invoice function, untested template).
+- Suppliers > Voice assistant: chat or voice in English/Hindi/Marathi (read-only). Uses the browser's speech tools, or Bhashini through the `bhashini` function (untested template) when VITE_BHASHINI_ENABLED=true.
+- Bhashini setup steps are in the chat answer. Run `npm install` (adds tesseract.js).

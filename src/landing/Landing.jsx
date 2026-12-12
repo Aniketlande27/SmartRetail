@@ -13,8 +13,11 @@ import CTA from './components/sections/CTA'
 
 export default function Landing() {
   useEffect(() => {
-    document.documentElement.style.scrollBehavior = 'smooth'
-    return () => { document.documentElement.style.scrollBehavior = '' }
+    const root = document.documentElement
+    const hadDark = root.classList.contains('app-dark')
+    root.classList.remove('app-dark') // the landing page has its own dark design
+    root.style.scrollBehavior = 'smooth'
+    return () => { root.style.scrollBehavior = ''; if (hadDark) root.classList.add('app-dark') }
   }, [])
   return (
     <div className="landing isolate relative min-h-screen overflow-hidden bg-slate-950 font-landing text-white">

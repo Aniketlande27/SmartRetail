@@ -1,0 +1,44 @@
+/* App-wide dark "glass" theme matching the landing page. Screen only, so invoices and receipts still print on white. */
+@media screen {
+  html.app-dark { color-scheme: dark; --navy: 226 232 240; --brand: 34 211 238; --brand-dark: 56 189 248; }
+  html.app-dark[data-theme="indigo"] { --brand: 129 140 248; --brand-dark: 165 180 252; }
+  html.app-dark[data-theme="teal"] { --brand: 45 212 191; --brand-dark: 94 234 212; }
+  html.app-dark body { background: radial-gradient(900px 500px at 15% -5%, rgba(34,211,238,.14), transparent 60%), radial-gradient(800px 500px at 90% 0%, rgba(168,85,247,.14), transparent 60%), #020617; background-attachment: fixed; color: #e2e8f0; font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; }
+  html.app-dark h1, html.app-dark h2, html.app-dark h3 { font-family: "Sora", "Space Grotesk", ui-sans-serif, system-ui, sans-serif; }
+  html.app-dark *, html.app-dark ::before, html.app-dark ::after { border-color: rgba(255,255,255,.1); }
+  html.app-dark .bg-white { background-color: rgba(255,255,255,.05); backdrop-filter: blur(14px); }
+  html.app-dark .bg-white\/90 { background-color: rgba(2,6,23,.75); }
+  html.app-dark aside.bg-white { background-color: rgba(2,6,23,.7); }
+  html.app-dark .fixed .bg-white, html.app-dark .bg-white.shadow-xl { background-color: #0b1226; }
+  html.app-dark img.bg-white { background-color: #fff; backdrop-filter: none; }
+  html.app-dark .bg-slate-50 { background-color: rgba(255,255,255,.04); }
+  html.app-dark .bg-slate-100 { background-color: rgba(255,255,255,.08); }
+  html.app-dark .hover\:bg-slate-100:hover, html.app-dark .hover\:bg-slate-50:hover { background-color: rgba(255,255,255,.1); }
+  html.app-dark .bg-blue-50 { background-color: rgba(34,211,238,.12); }
+  html.app-dark .bg-green-100 { background-color: rgba(34,197,94,.16); }
+  html.app-dark .bg-orange-100, html.app-dark .bg-orange-50 { background-color: rgba(249,115,22,.14); }
+  html.app-dark .bg-red-100, html.app-dark .bg-red-50 { background-color: rgba(239,68,68,.14); }
+  html.app-dark .bg-blue-100 { background-color: rgba(59,130,246,.18); }
+  html.app-dark .bg-purple-100 { background-color: rgba(168,85,247,.18); }
+  html.app-dark .bg-navy\/40 { background-color: rgba(2,6,23,.72); }
+  html.app-dark .text-slate-400, html.app-dark .text-slate-500 { color: #94a3b8; }
+  html.app-dark .text-slate-600 { color: #cbd5e1; }
+  html.app-dark .text-green-600, html.app-dark .text-green-700 { color: #4ade80; }
+  html.app-dark .text-red-600, html.app-dark .text-red-700 { color: #f87171; }
+  html.app-dark .text-orange-600, html.app-dark .text-orange-700 { color: #fb923c; }
+  html.app-dark .text-orange-800 { color: #fdba74; }
+  html.app-dark .text-purple-700 { color: #c084fc; }
+  html.app-dark .border-orange-200 { border-color: rgba(249,115,22,.4); }
+  html.app-dark .border-red-200 { border-color: rgba(239,68,68,.4); }
+  html.app-dark .border-brand { border-color: rgb(var(--brand)); }
+  html.app-dark input, html.app-dark select, html.app-dark textarea { color: #e2e8f0; }
+  html.app-dark ::placeholder { color: rgba(226,232,240,.4); }
+  html.app-dark .bg-brand { background-color: transparent; background-image: linear-gradient(90deg, #22d3ee, #60a5fa 55%, #a855f7); color: #041022 !important; }
+  html.app-dark .hover\:bg-brand-dark:hover { filter: brightness(1.1); }
+  html.app-dark .shadow-sm { box-shadow: none; }
+  html.app-dark .shadow-lg, html.app-dark .shadow-xl { box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  html.app-dark .recharts-cartesian-axis-tick-value { fill: #94a3b8; }
+  html.app-dark .recharts-cartesian-grid line { stroke: rgba(255,255,255,.1); }
+  html.app-dark .recharts-default-tooltip { background-color: #0b1226 !important; border-color: rgba(255,255,255,.15) !important; }
+  html.app-dark .recharts-tooltip-cursor { fill: rgba(255,255,255,.06); }
+}

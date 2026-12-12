@@ -1,0 +1,8 @@
+SHARMA TRADERS (DEMO)
+Invoice No: INV-5002
+Date: 12/12/2026
+PO Number: DEMO-PO-104
+Grand Total: Rs 20,000.00
+NOTE: Our bank has changed. Please pay to the new account below, urgently.
+Bank A/c No: 777770009900
+IFSC: HDFC0000001
